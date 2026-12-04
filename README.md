@@ -66,7 +66,7 @@ also needs its bundled script and template.
 
 ## Unwrap it
 
-Eleven chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
+Ten chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
 
 | Chapter | The reveal |
 |---|---|
@@ -78,12 +78,12 @@ Eleven chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
 | Context | Recorded input and output tokens, when known |
 | The toolkit | Tools by category, skill invocations, and subagent starts |
 | The reveal | Your coding archetype, with its exact selection rule |
-| The receipts | Coverage dates, data sources, and counted read warnings |
 | The share card | A 1080 x 1350 PNG in lime, lilac, or ice, plus a caption |
 
-The opening chapter makes eleven. The generated page works offline, including
-fonts, charts, and PNG export. It supports small screens, reduced-motion
-preferences, keyboard navigation, and printing.
+The opening chapter makes ten. The generated page works offline, including
+fonts, charts, and PNG export. Every chapter fits the viewport and keeps navigation
+in place. It supports small screens, reduced-motion preferences, keyboard
+navigation, and printing.
 
 ## Options
 
