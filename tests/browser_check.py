@@ -21,6 +21,11 @@ args = parser.parse_args()
 def check_fixed_frame(page, width, height):
     page.set_viewport_size({"width": width, "height": height})
     page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    author = page.get_by_role("link", name="by @sebastienlevert", exact=True)
+    assert author.is_visible()
+    credit = author.bounding_box()
+    assert credit["x"] >= 0 and credit["x"] + credit["width"] <= width + 1
+    assert credit["y"] >= 0 and credit["y"] + credit["height"] <= height + 1
     baseline = None
     for index in range(page.locator("#progress button").count()):
         page.locator("#progress button").nth(index).click()
@@ -89,6 +94,10 @@ with tempfile.TemporaryDirectory() as temporary:
             page.goto(story.resolve().as_uri())
             chapters = 10 if include_tokens else 9
             page.get_by_role("heading", name="You built. Let's rewind.").wait_for()
+            author = page.get_by_role("link", name="by @sebastienlevert", exact=True)
+            assert author.get_attribute("href") == "https://github.com/sebastienlevert"
+            assert {"noopener", "noreferrer"} <= set(author.get_attribute("rel").split())
+            assert page.locator("#period-badge").text_content() == "DEMO / 2026"
             assert page.locator(".slide:visible").count() == 1
             assert page.locator(".slide").count() == chapters
             assert page.get_by_role("button", name="Your project rotation", exact=True).count() == 0
@@ -168,6 +177,7 @@ with tempfile.TemporaryDirectory() as temporary:
                             "--home", str(empty_home), "--year", "2026", "--no-open",
                             "--output", str(empty_story), *flags], check=True)
             page.goto(empty_story.as_uri())
+            assert page.locator("#period-badge").text_content() == "2026"
             assert "receipts" not in page.locator("#demo-notice").inner_text().lower()
             assert page.locator(".slide").count() == chapters
             if include_tokens:
