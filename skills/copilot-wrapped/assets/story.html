@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<title>Copilot Wrapped - your year of agentic coding</title>
+<style>
+:root{--bg:#090e13;--panel:#111a23;--ink:#f4f7f3;--muted:#9cacae;--accent:#c5ff76;--line:#ffffff20;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100svh;background-image:radial-gradient(ellipse at 90% 15%,#b5ff6909,transparent 55%)}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:5px}button:disabled{opacity:.3;cursor:default}::selection{background:var(--accent);color:var(--bg)}
+.shell{width:min(1200px,100%);margin:auto;padding:28px 42px 20px}.masthead{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:12px;font-size:15px;letter-spacing:-.3px}.mark{width:30px;height:30px;border:1px solid var(--accent);border-radius:8px;display:grid;place-items:center;color:var(--accent);font-family:var(--mono);font-size:13px;font-weight:800;transform:rotate(-8deg)}.brand span:last-child{color:var(--muted)}.badge,.eyebrow,.micro,.page-number,.footnote{font-family:var(--mono);font-size:11px;letter-spacing:1.6px;text-transform:uppercase}.badge{color:var(--accent);border:1px solid #c5ff7633;padding:8px 11px;border-radius:20px;white-space:nowrap}.progress{display:flex;gap:5px;margin:27px 0 0}.progress button{border:0;background:transparent;flex:1;padding:10px 0}.progress button:after{content:"";height:3px;display:block;border-radius:2px;background:var(--line)}.progress button.past:after{background:#c5ff7666}.progress button[aria-current="step"]:after{background:var(--accent)}
+main{min-height:650px;display:flex;align-items:center}.slide{width:100%;padding:36px 0 38px;animation:arrive .4s ease both}.slide[hidden]{display:none!important}.layout{display:grid;grid-template-columns:1.12fr 1fr;gap:60px;align-items:center}.eyebrow{display:flex;align-items:center;gap:10px;color:var(--accent);margin-bottom:26px}.eyebrow:before{content:"";width:6px;height:6px;background:var(--accent);border-radius:50%}h1,h2,p{margin:0}h1{font-size:clamp(72px,8.5vw,116px);font-weight:750;line-height:.95;letter-spacing:-7px}h2{font-size:clamp(44px,5.5vw,76px);line-height:1.04;font-weight:720;letter-spacing:-3.5px}em{font-style:normal;color:var(--accent)}.subtitle{color:var(--muted);font-size:17px;line-height:1.7;max-width:440px;margin-top:24px}.micro{color:var(--muted);line-height:1.7}.hero-year{font:14px var(--mono);color:var(--accent);margin:26px 0 10px}.big{font-size:clamp(80px,11vw,150px);font-weight:730;letter-spacing:-8px;line-height:1.08;overflow-wrap:anywhere}.metric-label{font-size:21px;color:var(--muted);margin:10px 0 0}.callout{margin-top:30px;padding:17px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.7;color:var(--muted)}.callout strong{color:var(--ink);font-weight:550}
+.layout>*{min-width:0}.panel{background:linear-gradient(140deg,#17232d,#101820);border:1px solid var(--line);border-radius:22px;padding:28px;position:relative;overflow:hidden}.panel-title{font:11px var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:25px}.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.mini-number{font-size:33px;letter-spacing:-1.5px;margin-bottom:6px}.cover-art{height:420px;display:grid;place-items:center;position:relative}.orbit{width:320px;height:320px;border:1px solid #c5ff7630;border-radius:50%;position:absolute;transform:rotate(-22deg)}.orbit:after{content:"";position:absolute;inset:30px;border:1px dashed #c5ff7620;border-radius:50%}.orbit.two{width:390px;height:190px;transform:rotate(-35deg)}.orbit.three{width:390px;height:190px;transform:rotate(35deg)}.orb{width:172px;height:172px;border-radius:35px;background:var(--accent);color:#15230c;display:grid;place-items:center;font:700 72px var(--mono);transform:rotate(-10deg);box-shadow:0 0 100px #c5ff7612}.star{position:absolute;color:var(--accent);font-size:29px}.star.a{top:29px;left:40px}.star.b{right:12px;bottom:80px;font-size:16px}.art-caption{position:absolute;bottom:0;left:25px;font:10px var(--mono);color:var(--muted);letter-spacing:1px}
+.bars{display:flex;align-items:end;gap:5px;height:170px;border-bottom:1px solid var(--line);padding-top:10px}.bar{flex:1;min-width:0;background:var(--accent);opacity:.7;border-radius:4px 4px 0 0;min-height:3px}.bar.peak{opacity:1}.axis{display:flex;justify-content:space-between;margin-top:12px;font:10px var(--mono);color:var(--muted)}.calendar{display:grid;grid-template-columns:repeat(26,1fr);gap:4px}.day{aspect-ratio:1;border-radius:2px;background:#ffffff08}.legend{margin-top:18px;display:flex;align-items:center;gap:5px;justify-content:flex-end;font:10px var(--mono);color:var(--muted)}.legend i{width:9px;height:9px;border-radius:2px;background:var(--accent)}.rank{display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;padding:17px 0;border-bottom:1px solid var(--line)}.rank:last-child{border:0}.rank-index{font:11px var(--mono);color:var(--accent)}.rank-name{font-size:15px;overflow-wrap:anywhere}.rank-value{font:12px var(--mono);color:var(--muted)}.meter{height:5px;background:#ffffff0b;border-radius:10px;overflow:hidden;margin-top:10px}.meter div{height:100%;background:var(--accent);border-radius:10px}.model-top{font-size:35px;line-height:1.2;letter-spacing:-1px;overflow-wrap:anywhere;margin:16px 0 28px}.token-split{display:flex;height:24px;border-radius:5px;overflow:hidden;background:#ffffff0b;margin:28px 0 17px}.token-split div{background:var(--accent)}.token-split div+div{background:#88b9fa}.key{display:inline-block;width:7px;height:7px;background:var(--accent);margin-right:7px;border-radius:2px}.key.blue{background:#88b9fa}.token-note{display:flex;gap:20px;flex-wrap:wrap;font:11px var(--mono);color:var(--muted)}.medal{width:170px;height:170px;border:1px solid #c5ff7660;border-radius:50%;margin:0 auto 30px;display:grid;place-items:center;background:radial-gradient(#c5ff7615,transparent 65%);font:70px var(--mono);color:var(--accent)}.persona-panel{text-align:center;padding:45px 28px}.persona-panel .micro{color:var(--accent)}.persona-name{font-size:32px;letter-spacing:-1.5px;margin:12px 0}.receipt{display:flex;justify-content:space-between;gap:20px;font-size:13px;padding:15px 0;border-bottom:1px dashed var(--line)}.receipt span:first-child{color:var(--muted)}.receipt span:last-child{text-align:right}.receipt:last-child{border:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}.primary,.secondary{padding:14px 21px;border-radius:9px;font-size:13px;font-weight:650;border:1px solid var(--line);background:transparent}.primary{background:var(--accent);color:#10200c;border-color:var(--accent)}.primary:hover{filter:brightness(.92)}.secondary:hover{background:#ffffff08}.swatches{display:flex;gap:10px;margin-top:20px}.swatch{width:28px;height:28px;border-radius:50%;border:3px solid var(--bg);outline:1px solid transparent}.swatch[aria-pressed="true"]{outline-color:var(--ink)}canvas{display:block;width:min(100%,290px);height:auto;margin:auto;border-radius:12px;border:1px solid var(--line)}.nav{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:20px;gap:15px}.nav-buttons{display:flex;gap:8px}.nav button{background:transparent;border:1px solid var(--line);border-radius:8px;padding:11px 17px;font-size:13px}.nav button:last-child{background:var(--ink);color:var(--bg);font-weight:650}.page-number{color:var(--muted);letter-spacing:1px}.footer{display:flex;justify-content:space-between;gap:15px;padding-top:20px;font:10px var(--mono);color:#718385;line-height:1.7}.footer a{color:inherit;text-decoration:none}.footer a:hover{color:var(--accent)}.status{font-size:12px;line-height:1.6;margin-top:12px;color:var(--accent);min-height:20px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(min-height:900px){main{min-height:calc(100svh - 240px)}}
+@media(max-width:900px){.shell{padding:20px 22px}.layout{grid-template-columns:1fr;gap:28px}.slide{padding:30px 0}.brand{font-size:13px}.brand span:last-child{display:none}.badge{font-size:9px}.progress{margin-top:15px}main{min-height:0}h1{font-size:80px;letter-spacing:-5px}h2{font-size:47px;letter-spacing:-2.3px}.big{font-size:100px;letter-spacing:-6px}.subtitle{font-size:16px;margin-top:18px}.eyebrow{margin-bottom:18px}.cover-art{height:280px}.orbit{width:220px;height:220px}.orbit.two,.orbit.three{width:285px;height:140px}.orb{width:120px;height:120px;font-size:50px;border-radius:25px}.art-caption{left:0;font-size:9px}.star.a{left:10px;top:10px}.panel{padding:24px;border-radius:16px}.bars{height:130px}.footer{font-size:9px}.callout{margin-top:22px}.nav{margin-top:10px}.nav-hint{display:none}canvas{max-width:240px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+@media print{body{background:white;color:black}.masthead,.progress,.nav,.footer,.actions,.swatches,.cover-art{display:none}.slide[hidden]{display:block!important}.slide{break-after:page;animation:none}.layout{grid-template-columns:1fr 1fr}.panel{background:#f2f2f2;color:black}.subtitle,.micro,.callout{color:#444}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead">
+    <div class="brand"><div class="mark" aria-hidden="true">&gt;_</div><strong>copilot-wrapped</strong><span>/ your year, in context</span></div>
+    <span class="badge" id="period-badge">LOCAL HISTORY / WRAPPED</span>
+  </header>
+  <nav class="progress" aria-label="Story chapters" id="progress"></nav>
+  <main>
+    <section class="slide" data-title="Your year of agentic coding">
+      <div class="layout">
+        <div><p class="eyebrow">One human. A lot of possibilities.</p><h1>You built.<br>Let's <em>rewind.</em></h1><p class="hero-year" id="cover-year"></p><p class="subtitle">The prompts. The plot twists. The things that only existed because you started typing.</p><div class="actions"><button class="primary" id="start">Unwrap my year &rarr;</button></div><p class="status" id="demo-notice"></p></div>
+        <div class="cover-art" aria-hidden="true"><div class="orbit"></div><div class="orbit two"></div><div class="orbit three"></div><div class="orb">&gt;_</div><span class="star a">+</span><span class="star b">+</span><p class="art-caption">HUMAN CURIOSITY &times; AGENTIC POSSIBILITY</p></div>
+      </div>
+    </section>
+    <section class="slide" data-title="It started with a prompt" hidden>
+      <div class="layout"><div><p class="eyebrow">01 / The conversation</p><h2>It started<br>with <em>a prompt.</em></h2><p class="subtitle">And then you kept the conversation going.</p><div class="big" id="prompts"></div><p class="metric-label">recorded prompts</p></div><div class="panel"><p class="panel-title">Small starts. Real momentum.</p><div class="mini-grid"><div><p class="mini-number" id="sessions"></p><p class="micro">sessions with activity</p></div><div><p class="mini-number" id="average"></p><p class="micro">prompts / session</p></div></div><p class="callout">Not lines of code. Not a productivity score.<br><strong>Just how often you brought an idea to the terminal.</strong></p></div></div>
+    </section>
+    <section class="slide" data-title="Your year, one day at a time" hidden>
+      <div class="layout"><div><p class="eyebrow">02 / Showing up</p><h2>A little green<br>goes <em>a long way.</em></h2><div class="big" id="active-days"></div><p class="metric-label">days you sent a prompt</p><p class="subtitle" id="busiest-day"></p></div><div class="panel"><p class="panel-title">Your prompt calendar</p><div class="calendar" id="calendar" role="img" aria-label="Daily prompt counts"></div><div class="legend">Less <i style="opacity:.15"></i><i style="opacity:.35"></i><i style="opacity:.65"></i><i></i> More</div><p class="callout" id="calendar-note"></p></div></div>
+    </section>
+    <section class="slide" data-title="The streak" hidden>
+      <div class="layout"><div><p class="eyebrow">03 / A good habit</p><h2>You came back.<br>And <em>back.</em></h2><div class="big"><span id="streak"></span><em>.</em></div><p class="metric-label">consecutive days at your longest</p><p class="subtitle">Big ideas are nice.<br>Showing up for them is better.</p></div><div class="panel persona-panel"><div class="medal" aria-hidden="true">++</div><p class="micro">Momentum, not a mandate</p><p class="persona-name">Rest days count, too.</p><p class="subtitle">This is a celebration of the days you built. Not a reason to skip the days you didn't.</p></div></div>
+    </section>
+    <section class="slide" data-title="Your coding clock" hidden>
+      <div class="layout"><div><p class="eyebrow">04 / In your own time</p><h2>Apparently,<br>you're a <em id="clock-person">day person.</em></h2><div class="big" id="peak-hour"></div><p class="metric-label">your busiest hour</p><p class="subtitle" id="clock-note"></p></div><div class="panel"><p class="panel-title">When your prompts landed</p><div class="bars" id="hour-bars" role="img" aria-label="Prompts by hour"></div><div class="axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div><p class="callout">An activity clock, <strong>not time worked.</strong> An open session doesn't mean you were coding.</p></div></div>
+    </section>
+    <section class="slide" data-title="Your project rotation" hidden>
+      <div class="layout"><div><p class="eyebrow">05 / The rotation</p><h2>Some ideas<br>kept <em>calling.</em></h2><div class="big" id="project-count"></div><p class="metric-label">recorded project locations</p><p class="subtitle">The places your prompts kept coming back to. A working directory isn't always a distinct repository.</p></div><div class="panel"><p class="panel-title" id="projects-label">Your projects / names kept private</p><div id="projects"></div><p class="callout">Ranked by prompts. Project names stay out of the share card, <strong>always.</strong></p></div></div>
+    </section>
+    <section class="slide" data-title="Your model lineup" hidden>
+      <div class="layout"><div><p class="eyebrow">06 / Your co-stars</p><h2>Every build<br>has <em>a lineup.</em></h2><p class="subtitle">Different models. Different moments.<br>One human steering the whole thing.</p><p class="callout">Ranked by <strong>recorded usage calls</strong>, not guesses from your selected model. Unknown custom names stay private.</p></div><div class="panel"><p class="panel-title">Most called model</p><p class="model-top" id="top-model"></p><div id="models"></div></div></div>
+    </section>
+    <section class="slide" data-title="The context behind the code" hidden>
+      <div class="layout"><div><p class="eyebrow">07 / Context is everything</p><h2>Big ideas.<br><em>Big context.</em></h2><div class="big" id="token-total"></div><p class="metric-label">recorded input + output tokens</p><p class="subtitle" id="cache-note"></p></div><div class="panel"><p class="panel-title">Inside the token stream</p><div class="mini-grid"><div><p class="mini-number" id="input-tokens"></p><p class="micro">input tokens</p></div><div><p class="mini-number" id="output-tokens"></p><p class="micro">output tokens</p></div></div><div class="token-split" aria-hidden="true"><div id="input-split"></div><div id="output-split"></div></div><div class="token-note"><span><i class="key"></i>Input</span><span><i class="key blue"></i>Output</span></div><p class="callout">Cache reads and writes are <strong>subsets of input</strong>, not extra tokens. These aren't unique words, an invoice, or money saved.</p></div></div>
+    </section>
+    <section class="slide" data-title="Your agentic toolkit" hidden>
+      <div class="layout"><div><p class="eyebrow">08 / More than autocomplete</p><h2>You didn't just ask.<br>You <em>orchestrated.</em></h2><div class="big" id="tool-calls"></div><p class="metric-label">recorded tool calls</p><p class="callout"><strong id="skill-count"></strong> skill invocations &nbsp;/&nbsp; <strong id="agent-count"></strong> subagent starts<br>Custom tool and skill names are kept private.</p></div><div class="panel"><p class="panel-title">What your agents reached for</p><div id="tools"></div></div></div>
+    </section>
+    <section class="slide" data-title="Your coding personality" hidden>
+      <div class="layout"><div><p class="eyebrow">09 / The reveal</p><h2>Your terminal<br>has <em>a type.</em></h2><p class="subtitle" id="persona-line"></p><p class="callout" id="persona-reason"></p><p class="micro">A playful pattern. Not a personality test.</p></div><div class="panel persona-panel"><div class="medal" id="persona-symbol" aria-hidden="true">&gt;_</div><p class="micro">Your coding archetype</p><p class="persona-name" id="persona-name"></p><p class="subtitle" style="margin-left:auto;margin-right:auto">Human in the loop.<br>Possibility in the terminal.</p></div></div>
+    </section>
+    <section class="slide" data-title="The receipts and the limits" hidden>
+      <div class="layout"><div><p class="eyebrow">10 / No mystery math</p><h2>Your story.<br><em>The real receipts.</em></h2><p class="subtitle">Good insights come with footnotes. This is what your local history can tell us, and where it stops.</p><p class="callout">No prompts, summaries, paths, or credentials in this report. <strong>No uploads. No tracking. No outside fonts.</strong></p></div><div class="panel"><p class="panel-title">What was actually counted</p><div class="receipt"><span>Source</span><span id="receipt-source">Local Copilot CLI only</span></div><div class="receipt"><span>Prompt coverage</span><span id="coverage-dates"></span></div><div class="receipt"><span>Calendar</span><span id="timezone"></span></div><div class="receipt"><span>Event logs read</span><span id="logs-read"></span></div><div class="receipt"><span>Recorded usage calls</span><span id="usage-calls"></span></div><div class="receipt"><span>Data warnings</span><span id="warnings"></span></div><p class="callout" id="warnings-detail"></p><p class="micro">Retained history only. No IDE suggestions, other machines, account-wide billing, or cloud-agent totals. Missing metrics mean unknown, not zero usage.</p></div></div>
+    </section>
+    <section class="slide" data-title="Keep the good part" hidden>
+      <div class="layout"><div><p class="eyebrow">11 / Made by you, with Copilot</p><h2>That was<br><em>your year.</em></h2><p class="subtitle">Keep the story. Share the highlights.<br>Then go make something worth unwrapping.</p><div class="swatches" aria-label="Share card color"><button class="swatch" data-color="#c5ff76" style="background:#c5ff76" aria-label="Lime card" aria-pressed="true"></button><button class="swatch" data-color="#b9a2ff" style="background:#b9a2ff" aria-label="Lilac card" aria-pressed="false"></button><button class="swatch" data-color="#88d9ef" style="background:#88d9ef" aria-label="Ice card" aria-pressed="false"></button></div><div class="actions"><button class="primary" id="download">Save share card &darr;</button><button class="secondary" id="copy">Copy caption</button></div><p class="status" id="share-status" role="status"></p><p class="callout">1080 &times; 1350 PNG. No prompts. No project names.<br>Sharing is entirely up to you.</p></div><div><canvas id="share-card" width="1080" height="1350" role="img" aria-label="Your aggregate-only Copilot Wrapped share card"></canvas></div></div>
+    </section>
+  </main>
+  <div class="nav"><span class="page-number" id="page-number"></span><span class="micro nav-hint">Arrow keys to explore / your pace, always</span><div class="nav-buttons"><button id="prev" aria-label="Previous chapter">&larr; Back</button><button id="next" aria-label="Next chapter">Next &rarr;</button></div></div>
+  <footer class="footer"><span>BUILT LOCALLY. YOUR HISTORY STAYS YOURS.</span><a href="https://github.com/sebastienlevert/copilot-wrapped" target="_blank" rel="noopener noreferrer">An independent project. Not affiliated with GitHub.</a></footer>
+  <p class="sr-only" aria-live="polite" id="announce"></p>
+</div>
+<script id="wrapped-data" type="application/json">__WRAPPED_DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("wrapped-data").textContent);
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString("en-US");
+const short=n=>n>=1e9?(n/1e9).toFixed(1)+"B":n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?(n/1e3).toFixed(1)+"K":fmt(n);
+const put=(id,value)=>{$(id).textContent=value;};
+const empty=(id,message)=>{const p=document.createElement("p");p.className="subtitle";p.textContent=message;$(id).append(p);};
+function ranks(id,rows,maxRows=5){
+  if(!rows.length){empty(id,"Not recorded in this history.");return;}
+  rows.slice(0,maxRows).forEach(([name,count],index)=>{
+    const row=document.createElement("div");row.className="rank";
+    const rank=document.createElement("span");rank.className="rank-index";rank.textContent=String(index+1).padStart(2,"0");
+    const label=document.createElement("div");label.className="rank-name";label.textContent=name;
+    const meter=document.createElement("div");meter.className="meter";const fill=document.createElement("div");fill.style.width=(100*count/Math.max(1,rows[0][1]))+"%";meter.append(fill);label.append(meter);
+    const value=document.createElement("span");value.className="rank-value";value.textContent=fmt(count);
+    row.append(rank,label,value);$(id).append(row);
+  });
+}
+put("period-badge",(data.demo?"DEMO / ":"LOCAL / ")+data.period);
+put("cover-year",data.period+" / YOUR YEAR OF AGENTIC CODING");
+put("demo-notice",data.demo?"DEMO EDITION - invented history, real experience.":data.prompts?"Entirely offline. Entirely yours.":"No prompts found for this period. Explore the receipts for coverage.");
+put("prompts",fmt(data.prompts));put("sessions",fmt(data.sessions));
+put("average",data.sessions?(data.prompts/data.sessions).toFixed(1):"0");
+put("active-days",fmt(data.active_days));put("streak",fmt(data.streak));
+const dayEntries=Object.entries(data.days),biggest=dayEntries.slice().sort((a,b)=>b[1]-a[1])[0];
+put("busiest-day",biggest?biggest[0]+" was your biggest day. "+fmt(biggest[1])+" prompts. You had things to make.":"A blank calendar is a perfectly good place to start.");
+if(dayEntries.length){
+  const end=new Date((data.period==="All time"?data.coverage.last_prompt:data.period+"-12-31")+"T00:00:00Z");
+  const start=new Date(data.period==="All time"?end.getTime()-365*86400000:Date.UTC(Number(data.period),0,1));
+  const max=Math.max(...Object.values(data.days),1);
+  for(let t=start.getTime();t<=end.getTime();t+=86400000){
+    const date=new Date(t).toISOString().slice(0,10),count=data.days[date]||0;
+    const dot=document.createElement("span");dot.className="day";dot.title=date+": "+count+" prompts";
+    if(count)dot.style.background="rgba(197,255,118,"+(0.22+0.78*Math.sqrt(count/max))+")";
+    $("calendar").append(dot);
+  }
+}else empty("calendar","No prompt dates recorded.");
+put("calendar-note",data.period==="All time"?"Last 366 calendar days through your latest prompt. Totals cover all retained history.":"One dot per calendar day. Brighter means more prompts, not more hours worked.");
+const peak=data.hours.indexOf(Math.max(...data.hours));
+put("peak-hour",data.prompts?String(peak).padStart(2,"0")+":00":"--:--");
+put("clock-person",!data.prompts?"possibility person.":peak<6||peak>=22?"night person.":peak<12?"morning person.":"day person.");
+put("clock-note",data.timezone+". Prompts, not session duration. Your rhythm is yours.");
+const maxHour=Math.max(...data.hours,1);
+data.hours.forEach((count,hour)=>{const b=document.createElement("div");b.className="bar"+(hour===peak?" peak":"");b.style.height=(100*count/maxHour)+"%";b.title=String(hour).padStart(2,"0")+":00 - "+fmt(count)+" prompts";$("hour-bars").append(b);});
+put("project-count",fmt(data.project_count));ranks("projects",data.projects);
+if(data.coverage.project_names)put("projects-label","Your projects / names opted in");
+put("top-model",data.models.length?data.models[0][0]:"Not recorded");
+ranks("models",data.models.map(row=>[row[0],row[1]]),4);
+const input=data.tokens.input,output=data.tokens.output,total=input+output;
+const usageKnown=data.coverage.usage_calls>0;
+put("token-total",usageKnown?short(total):"Unknown");
+put("input-tokens",usageKnown?short(input):"--");put("output-tokens",usageKnown?short(output):"--");
+const cachePercent=input?Math.min(100,Math.round(100*data.tokens.cache_read/input)):0;
+put("cache-note",usageKnown?cachePercent+"% of recorded input was read from cache. Context, with a second life.":"This history has no supported per-call usage records. Missing tokens are unknown, not zero.");
+$("input-split").style.width=(100*input/Math.max(total,1))+"%";$("output-split").style.width=(100*output/Math.max(total,1))+"%";
+put("tool-calls",fmt(data.tool_calls));put("skill-count",fmt(data.skills));put("agent-count",fmt(data.agents));ranks("tools",data.tools,6);
+put("persona-line",data.persona.line);put("persona-reason","The pattern: "+data.persona.reason);put("persona-name",data.persona.name);
+put("coverage-dates",data.coverage.first_prompt?data.coverage.first_prompt+" to "+data.coverage.last_prompt:"No prompts in period");
+put("timezone",data.timezone);put("logs-read",fmt(data.coverage.logs_read));put("usage-calls",fmt(data.coverage.usage_calls));
+const warnings=Object.entries(data.coverage.warnings);
+put("warnings",fmt(warnings.reduce((sum,row)=>sum+row[1],0)));
+put("warnings-detail",warnings.length?warnings.map(([name,count])=>fmt(count)+" "+name).join("; ")+". Counts may be incomplete.":"No read warnings. Older formats and already-deleted history can still leave gaps.");
+if(data.demo)put("receipt-source","Synthetic demo / no real history");
+const slides=[...document.querySelectorAll(".slide")],chapters=[];
+let current=0;
+slides.forEach((slide,index)=>{const b=document.createElement("button");b.setAttribute("aria-label",slide.dataset.title);b.addEventListener("click",()=>show(index));$("progress").append(b);chapters.push(b);});
+function show(index){
+  current=Math.max(0,Math.min(slides.length-1,index));
+  slides.forEach((s,i)=>s.hidden=i!==current);
+  chapters.forEach((b,i)=>{b.classList.toggle("past",i<current);if(i===current)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");});
+  put("page-number",String(current+1).padStart(2,"0")+" / "+slides.length);
+  $("prev").disabled=current===0;$("next").disabled=current===slides.length-1;
+  put("announce",slides[current].dataset.title);
+  window.scrollTo(0,0);
+}
+$("prev").addEventListener("click",()=>show(current-1));$("next").addEventListener("click",()=>show(current+1));$("start").addEventListener("click",()=>show(1));
+document.addEventListener("keydown",event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;
+  if(event.key==="ArrowRight"||event.key==="ArrowLeft"||event.key==="Home"||event.key==="End"){
+    event.preventDefault();show(event.key==="Home"?0:event.key==="End"?slides.length-1:current+(event.key==="ArrowRight"?1:-1));
+  }
+});
+let touch=null;
+document.querySelector("main").addEventListener("touchstart",e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});
+document.querySelector("main").addEventListener("touchend",e=>{if(!touch)return;const x=e.changedTouches[0].clientX-touch[0],y=e.changedTouches[0].clientY-touch[1];if(Math.abs(x)>70&&Math.abs(x)>Math.abs(y)*1.5)show(current+(x<0?1:-1));touch=null;},{passive:true});
+let accent="#c5ff76";
+function drawCard(){
+  const ctx=$("share-card").getContext("2d");if(!ctx)return;
+  ctx.fillStyle="#090e13";ctx.fillRect(0,0,1080,1350);
+  ctx.strokeStyle="#ffffff14";for(let x=60;x<1080;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1350);ctx.stroke();}
+  ctx.fillStyle=accent;ctx.fillRect(68,70,44,44);ctx.fillStyle="#090e13";ctx.font="bold 21px monospace";ctx.fillText(">_",77,100);
+  ctx.fillStyle="#f4f7f3";ctx.font="bold 25px sans-serif";ctx.fillText("copilot-wrapped",130,102);
+  ctx.fillStyle="#9cacae";ctx.font="20px monospace";ctx.fillText(data.period+(data.demo?" / DEMO":""),68,180);
+  ctx.fillStyle="#f4f7f3";ctx.font="bold 112px sans-serif";ctx.fillText("I built.",60,320);ctx.fillStyle=accent;ctx.fillText("Here's the",60,440);ctx.fillText("rewind.",60,560);
+  const metrics=[[short(data.prompts),"PROMPTS"],[fmt(data.active_days),"ACTIVE DAYS"],[usageKnown?short(total):"UNKNOWN","TOKENS"],[fmt(data.streak)+" days","BEST STREAK"]];
+  metrics.forEach(([value,label],i)=>{const x=i%2?565:68,y=i<2?715:880;ctx.fillStyle="#f4f7f3";ctx.font="bold 67px sans-serif";ctx.fillText(value,x,y);ctx.fillStyle="#9cacae";ctx.font="18px monospace";ctx.fillText(label,x,y+40);});
+  ctx.fillStyle=accent;ctx.fillRect(68,992,944,2);ctx.font="18px monospace";ctx.fillText("MY CODING ARCHETYPE",68,1040);
+  ctx.fillStyle="#f4f7f3";ctx.font="bold 56px sans-serif";ctx.fillText(data.persona.name,68,1120);
+  ctx.fillStyle="#9cacae";ctx.font="19px monospace";ctx.fillText("Human curiosity. Agentic possibility.",68,1210);
+  ctx.font="16px monospace";ctx.fillText("Local Copilot CLI history / retained data only",68,1270);
+}
+document.querySelectorAll(".swatch").forEach(button=>button.addEventListener("click",()=>{accent=button.dataset.color;document.querySelectorAll(".swatch").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));drawCard();}));
+$("download").addEventListener("click",()=>{
+  $("share-card").toBlob(blob=>{if(!blob){put("share-status","Image export unavailable in this browser.");return;}
+    const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="copilot-wrapped-"+data.period.replaceAll(" ","-").toLowerCase()+(data.demo?"-demo":"")+".png";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);put("share-status","Share card saved. Your project names and prompts stay out of it.");
+  },"image/png");
+});
+const caption=(data.demo?"Demo: ":"")+"My "+data.period+" with GitHub Copilot CLI: "+fmt(data.prompts)+" prompts, "+fmt(data.active_days)+" active days, a "+data.streak+"-day streak. Apparently I'm "+data.persona.name+". #CopilotWrapped\nhttps://github.com/sebastienlevert/copilot-wrapped";
+$("copy").addEventListener("click",async()=>{
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(caption);}else{const area=document.createElement("textarea");area.value=caption;document.body.append(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Clipboard unavailable");}put("share-status","Caption copied. Add your card when you're ready.");}
+  catch{put("share-status","Clipboard unavailable. Your share card still downloads locally.");}
+});
+drawCard();show(0);
+</script>
+</body>
+</html>

@@ -1,2 +1,208 @@
 # copilot-wrapped
-Your year of agentic coding. An offline, privacy-first Wrapped experience for GitHub Copilot CLI.
+
+**You built. Let's rewind.**
+
+Your year of agentic coding, told as an interactive story. The prompts, the
+streaks, the model lineup, the agentic toolkit, and the coding personality hiding
+in your terminal. Finish with a share card. Keep your history to yourself.
+
+An original, unofficial GitHub Copilot CLI skill. No account. No uploads.
+No runtime dependencies beyond **Python 3.9+**. Not affiliated with GitHub,
+Microsoft, or Spotify.
+
+![Copilot Wrapped opening chapter, using fictional demo data](https://raw.githubusercontent.com/sebastienlevert/copilot-wrapped/feat/copilot-wrapped/docs/preview.png)
+
+> **Preview release:** the implementation is on `feat/copilot-wrapped` while its
+> draft PR is reviewed. Use the preview checkout below; default-branch plugin
+> installation becomes available after it lands.
+
+## Try it
+
+```shell
+git clone --branch feat/copilot-wrapped https://github.com/sebastienlevert/copilot-wrapped.git
+cd copilot-wrapped
+python skills/copilot-wrapped/scripts/wrapped.py --demo
+```
+
+Use `python3` if that's your Python command. On Windows, `python` or `py -3`
+works; PowerShell also accepts backslashes in these script paths.
+
+Remove `--demo` for your own recap. No history is touched in demo mode.
+
+```shell
+python skills/copilot-wrapped/scripts/wrapped.py
+python skills/copilot-wrapped/scripts/wrapped.py 2025
+python skills/copilot-wrapped/scripts/wrapped.py all
+python skills/copilot-wrapped/scripts/wrapped.py --json
+```
+
+Each run saves one self-contained HTML file in your current directory and opens
+it in your browser. Existing files are preserved; select another `--output` or
+explicitly pass `--force` to replace one.
+
+## Install the skill
+
+From your preview checkout:
+
+```shell
+copilot skill add ./skills
+```
+
+This registers the local skill directory; keep the checkout where you installed
+it. Start a new Copilot CLI session, then ask for **"my Copilot Wrapped"** or run
+`/copilot-wrapped`. It runs the same local generator without sending your raw
+history to the agent.
+
+After the implementation lands on the default branch, the repository can also
+be installed as a plugin:
+
+```shell
+copilot plugin install sebastienlevert/copilot-wrapped
+```
+
+Use one method, not both. A same-named skill from another source can take
+precedence. Installing just the raw `SKILL.md` URL is **not** enough: this skill
+also needs its bundled script and template.
+
+## Unwrap it
+
+Twelve chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
+
+| Chapter | The reveal |
+|---|---|
+| The conversation | Prompts, sessions, and prompts per session |
+| Showing up | Active days and a day-by-day calendar |
+| A good habit | Your longest consecutive-day streak |
+| Your clock | Prompt activity by hour, with local daylight-saving rules |
+| The rotation | Your most-visited project locations, anonymized by default |
+| Your co-stars | Models ranked by recorded usage calls |
+| Context | Input, output, and cached-input tokens, when known |
+| The toolkit | Tools by category, skill invocations, and subagent starts |
+| The reveal | Your coding archetype, with its exact selection rule |
+| The receipts | Coverage dates, data sources, and counted read warnings |
+| The share card | A 1080 x 1350 PNG in lime, lilac, or ice, plus a caption |
+
+The opening chapter makes twelve. The generated page works offline, including
+fonts, charts, and PNG export. It supports small screens, reduced-motion
+preferences, keyboard navigation, and printing.
+
+## Options
+
+| Option | Meaning |
+|---|---|
+| `2025`, `--year 2025` | One calendar year; don't supply both forms |
+| `all`, `--year all` | All retained history; calendar visual shows the last 366 days |
+| `--demo` | Deterministic fictional history; never reads your Copilot home |
+| `--json` | Aggregate-only JSON to stdout instead of HTML |
+| `--home PATH` | Copilot home; otherwise `COPILOT_HOME`, then `~/.copilot` |
+| `--output FILE` | HTML destination; parent directory must already exist |
+| `--no-open` | Save without launching a browser |
+| `--utc` | Group dates/hours in UTC instead of local time |
+| `--include-project-names` | Explicit opt-in to project basenames in the story only |
+| `--force` | Replace existing output, never a history file |
+
+Default period: this calendar year, or the previous year in January.
+
+## The math, without the mythology
+
+The collector reads only `session-store.db` and
+`session-state/<session-id>/events.jsonl` under the selected Copilot home.
+SQLite is opened read-only; events are streamed. It never reads authentication
+stores, settings, source repositories, or other Copilot clients.
+
+- **Prompts:** timestamped user messages. Event logs exclude known non-user
+  message sources. The index supplies retained turns when logs are absent or
+  shorter. These sources are alternatives per session, not added together.
+  Index-only turns cannot reliably identify all injected or automated prompts.
+- **Sessions:** sessions with any timestamped event, prompt, or supported usage
+  record in the selected period, not just sessions created that year.
+- **Calendar:** prompt dates in the OS local timezone at each event's date,
+  including daylight saving; `--utc` makes comparisons reproducible. Streaks
+  span consecutive prompt dates within the selected period.
+- **Projects:** recorded repository identity, falling back to working directory.
+  Folders are not necessarily unique repositories; worktrees can appear apart.
+  Missing project metadata doesn't erase prompts.
+- **Models/tokens:** per-call indexed `assistant_usage_events` when supported,
+  otherwise `session.usage_record` or legacy `assistant.usage` events, choosing
+  **one source per session**. The index can lag a live log. Event IDs/usage IDs
+  deduplicate records; mirrored child accounting is not added to parent totals.
+  Session shutdown/checkpoint totals are never added to per-call usage.
+- **Token total:** input plus output. Cache reads/writes are already subsets of
+  input. Unknown/missing records are not a zero-usage claim. Model names outside
+  recognized families are grouped into "Other model"; rankings cover recorded
+  calls only, not a model selection or billing multiplier.
+- **Tools/skills/agents:** event-log counts only. Tool names become categories.
+  Unknown tool names and all skill names stay private.
+- **Persona:** first matching rule: five subagent starts (Conductor), ten skill
+  invocations (Alchemist), at least five edits and 20% editing tool calls (Maker),
+  seven-day streak (Constant), majority of prompts from 22:00 to 06:00 (Night
+  Shift), otherwise Pathfinder. It's playful, not a psychological assessment.
+
+There are **no invented hours worked, dollar savings, global rankings, or
+productivity scores**. This isn't your GitHub contribution graph, billing
+statement, or account-wide usage. It doesn't count IDE completions, VS Code
+chats, cloud-agent history, other computers, or logs already deleted.
+Copilot's on-disk formats are not a stable public analytics API. Unsupported
+older versions may lack metrics. Malformed/unreadable data produces count-only
+warnings, and a live, growing log may have an incomplete final line.
+
+## Your history stays yours
+
+The generator makes no network requests. The page has a restrictive Content
+Security Policy and no analytics, remote images, external fonts, or libraries.
+Only clicking the public source link navigates outside the page.
+
+By default **both HTML and JSON exclude** prompts, responses, summaries,
+session IDs, filesystem paths, project names, skill names, and arbitrary custom
+tool/model names. Data is computed, not AI-summarized. The share image and
+caption never include projects, even if you opt in for the story.
+
+Your dates, work patterns, totals, and model preferences are still personal
+information. Review any artifact before sharing it. Opting into project names
+can reveal client or employer names; that opt-in is not a guarantee of
+redaction. Nothing is posted automatically. The CLI writes only your requested
+report; a browser download is a separate user action. No persistent ledger or
+cache of your history is created.
+
+Missing history? Check `COPILOT_HOME` or pass `--home`. Empty periods render an
+empty story, not fictional usage. An absent/unreadable history root fails with
+an actionable error; `--demo` always works without history.
+
+## Development
+
+```shell
+python -m unittest discover -s tests -v
+python -m compileall -q skills tests
+```
+
+Browser verification only (not needed to generate a story):
+
+```shell
+python -m pip install -r requirements-dev.txt
+python -m playwright install chromium
+python tests/browser_check.py
+```
+
+The browser check uses installed Edge on Windows or Playwright Chromium
+elsewhere. It runs the real CLI against synthetic data and checks all chapters,
+three viewport widths, keyboard controls, reduced motion, PNG download,
+console errors, and absence of network requests. `--artifacts FOLDER` also saves
+the fictional story, opening screenshot, and share card.
+
+CI runs the standard-library tests on Windows, macOS, and Linux with Python
+3.9/3.12, plus the browser flow on Linux. No personal-history fixtures belong
+in this repository.
+
+## Inspiration and alternatives
+
+The year-in-review idea was inspired by
+[Claude Wrapped by Nate Herk](https://github.com/nateherkai/claude-wrapped).
+This project shares no implementation, assets, music, or branding.
+
+Existing projects worth knowing:
+[David Risney's Copilot Wrapped skill](https://github.com/david-risney/PwshProfile/tree/main/plugins/copilot-wrapped)
+and [cypher-30/wrapped](https://github.com/cypher-30/wrapped), which supports
+multiple coding tools. This isn't the first Copilot recap: it's an independent,
+Copilot CLI-first take with private-by-default output and transparent counting.
+
+MIT licensed.
