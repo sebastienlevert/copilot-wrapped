@@ -75,7 +75,7 @@ Eleven chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
 | A good habit | Your longest consecutive-day streak |
 | Your clock | Prompt activity by hour, with local daylight-saving rules |
 | Your co-stars | Models ranked by recorded usage calls |
-| Context | Input, output, and cached-input tokens, when known |
+| Context | Recorded input and output tokens, when known |
 | The toolkit | Tools by category, skill invocations, and subagent starts |
 | The reveal | Your coding archetype, with its exact selection rule |
 | The receipts | Coverage dates, data sources, and counted read warnings |
@@ -122,8 +122,8 @@ stores, settings, source repositories, or other Copilot clients.
   **one source per session**. The index can lag a live log. Event IDs/usage IDs
   deduplicate records; mirrored child accounting is not added to parent totals.
   Session shutdown/checkpoint totals are never added to per-call usage.
-- **Token total:** input plus output. Cache reads/writes are already subsets of
-  input. Unknown/missing records are not a zero-usage claim. Model names outside
+- **Token total:** input plus output. Unknown/missing records are not a
+  zero-usage claim. Model names outside
   recognized families are grouped into "Other model"; rankings cover recorded
   calls only, not a model selection or billing multiplier.
 - **Tools/skills/agents:** event-log counts only. Tool names become categories.

@@ -45,6 +45,9 @@ with tempfile.TemporaryDirectory() as temporary:
         assert page.locator("#calendar .day").count() == 365
         page.get_by_role("button", name="Your model lineup", exact=True).click()
         assert page.locator("#top-model").inner_text() != "Not recorded"
+        page.get_by_role("button", name="The context behind the code", exact=True).click()
+        assert page.locator("#token-total").inner_text() != "Unknown"
+        assert "cache" not in page.locator("main").inner_text().lower()
         page.keyboard.press("End")
         assert page.locator("#page-number").inner_text() == "11 / 11"
         assert page.get_by_role("button", name="Next chapter").is_disabled()
