@@ -366,8 +366,12 @@ def report_data(stats, include_tokens=False):
 
 def render(stats, include_tokens=False):
     template = (ROOT / "assets" / "story.html").read_text(encoding="utf-8")
-    payload = json.dumps(report_data(stats, include_tokens), ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    return template.replace("__WRAPPED_DATA__", payload)
+    def embedded(value):
+        return json.dumps(value, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    payload = embedded(report_data(stats, include_tokens) if stats is not None else None)
+    sample = embedded(report_data(demo(2026)))
+    share_script = (ROOT / "assets" / "share.js").read_text(encoding="utf-8")
+    return template.replace("__SHARE_SCRIPT__", share_script).replace("__DEMO_DATA__", sample).replace("__WRAPPED_DATA__", payload)
 
 
 def write_report(path, text, force, home):

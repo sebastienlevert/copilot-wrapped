@@ -20,6 +20,11 @@ dependency installation, prompt analysis, or AI calls are needed by the generato
 3. Give the user the generated HTML path and the printed highlights. Open the
    local file through the host's supported viewer/browser when appropriate.
    The final slide exports a PNG share card. Do not upload or publish it.
+   **Share link** asks for the report owner's GitHub handle in the browser,
+   personalizes the report, and creates a compact public URL. Let the user
+   choose whether to copy/share it; never publish their personal URL yourself.
+   Link creation uses memory and the URL fragment only, not a server or browser
+   storage. A separate unchecked option controls token figures when available.
 
 Use `--demo` for a synthetic preview without touching history. Use `--json` only
 when aggregate numbers are needed; never read raw transcripts to enrich a story.

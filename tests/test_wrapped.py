@@ -178,7 +178,7 @@ class HistoryTests(unittest.TestCase):
     def test_embedded_html_is_inert(self):
         self.log("a", [self.event("user.message")])
         stats = self.stats()
-        stats["persona"]["line"] = "</script><script>alert(1)</script>"
+        stats["persona"]["line"] = "__SHARE_SCRIPT__ __DEMO_DATA__ </script><script>alert(1)</script>"
         rendered = wrapped.render(stats)
         self.assertNotIn("</script><script>alert", rendered)
         payload = rendered.split('<script id="wrapped-data" type="application/json">')[1].split("</script>")[0]
@@ -197,6 +197,15 @@ class HistoryTests(unittest.TestCase):
         opted_in = wrapped.report_data(stats, include_tokens=True)
         self.assertEqual(opted_in["tokens"], stats["tokens"])
         self.assertEqual(opted_in["models"], stats["models"])
+
+    def test_static_site_has_no_embedded_personal_report(self):
+        rendered = wrapped.render(None)
+        payload = rendered.split('<script id="wrapped-data" type="application/json">')[1].split("</script>")[0]
+        sample = rendered.split('<script id="wrapped-demo" type="application/json">')[1].split("</script>")[0]
+        self.assertIsNone(json.loads(payload))
+        self.assertTrue(json.loads(sample)["demo"])
+        self.assertNotIn("tokens", json.loads(sample))
+        self.assertNotIn("__SHARE_SCRIPT__", rendered)
 
     def test_corrupt_database_can_fall_back_to_logs(self):
         (self.home / "session-store.db").write_bytes(b"not sqlite")

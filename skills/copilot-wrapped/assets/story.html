@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark">
+<meta name="description" content="Your year of agentic coding. Generate locally, share a link, keep your history to yourself.">
+<meta property="og:title" content="Copilot Wrapped - your year of agentic coding">
+<meta property="og:description" content="The prompts, the streaks, the agents. Your coding year, unwrapped.">
+<meta property="og:image" content="https://sebastienlevert.github.io/copilot-wrapped/preview.png">
+<link rel="icon" href="data:,">
 <title>Copilot Wrapped - your year of agentic coding</title>
 <style>
 :root{--bg:#090e13;--panel:#111a23;--ink:#f4f7f3;--muted:#9cacae;--accent:#c5ff76;--line:#ffffff20;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,"Segoe UI",Arial,sans-serif}
@@ -20,13 +25,18 @@ main{min-height:0;position:relative;overflow:hidden}.slide{position:absolute;ins
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 .slide{padding-inline:8px}.footer{justify-content:center}.footer a{color:var(--accent)}
 @media print{html,body{height:auto;overflow:visible}body{background:white;color:black}.shell{height:auto;display:block}main{position:static;overflow:visible}.masthead,.progress,.nav,.footer,.actions,.swatches,.cover-art{display:none}.slide[hidden]{display:block!important}.slide{position:static;display:block;break-after:page;animation:none}.layout{grid-template-columns:1fr 1fr;transform:none!important}.panel{background:#f2f2f2;color:black}.subtitle,.micro,.callout{color:#444}}
+[hidden]{display:none!important}.brand-title{color:var(--ink);font-weight:700;text-decoration:none}.header-meta{display:grid;gap:4px;justify-items:end;min-width:0;max-width:48%}.report-owner{font:11px var(--mono);color:var(--accent);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}.hero-year{overflow-wrap:anywhere}
+html.marketing,html.marketing body{height:auto;overflow:auto}.landing{width:min(1120px,100%);margin:auto;padding:28px 42px 44px}.landing-header{display:flex;justify-content:space-between;align-items:center;gap:24px}.landing-header>a,.landing-footer a{color:var(--accent);font:12px var(--mono);text-decoration:none}.landing-hero{padding:90px 0 70px;max-width:850px}.landing-hero h1{font-size:clamp(60px,8vw,100px)}.landing .subtitle{max-width:600px}.handle-form{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.handle-form label{width:100%;font:12px var(--mono);color:var(--muted)}input[type=text],input[type=url]{min-width:0;padding:13px 15px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:15px var(--mono)}.handle-form input{width:260px;max-width:100%}.landing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:20px 0 70px}.landing-grid h2{font-size:25px;letter-spacing:-.7px}.landing-grid p{font-size:14px;line-height:1.6;color:var(--muted);margin-top:14px}.install{padding:35px 0;border-top:1px solid var(--line)}.install h2{font-size:38px;letter-spacing:-1.5px}.install p{color:var(--muted);font-size:15px;line-height:1.7;margin-top:20px}.install pre{padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto;font:13px/1.8 var(--mono)}.landing-footer{display:flex;justify-content:space-between;gap:16px;margin-top:50px;color:var(--muted);font-size:12px}.site-error{border:1px solid #ffbd7066;border-radius:10px;padding:18px;color:#ffcf99;margin-top:25px}.loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:10;font:14px var(--mono)}
+dialog{width:min(520px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line);border-radius:18px;padding:26px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000b;backdrop-filter:blur(8px)}.dialog-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}.dialog-heading h2{font-size:28px;letter-spacing:-1px}.close-dialog{background:transparent;border:0;font-size:24px}.share-form{display:grid;gap:15px;margin-top:22px}.share-form>label{font-size:13px}.share-form input[type=text],.share-form input[type=url]{width:100%}.share-disclosure{font-size:12px;color:var(--muted);line-height:1.6}.share-check{display:flex;align-items:center;gap:10px;font-size:13px}.share-form .status{margin:0}.share-form .primary{justify-self:start}
+@media(max-width:700px){.landing{padding:22px}.landing-hero{padding:60px 0 40px}.landing-hero h1{font-size:58px}.landing-grid{grid-template-columns:1fr;gap:14px;margin-bottom:45px}.landing-footer{flex-direction:column}.handle-form input{width:100%}.handle-form button{width:100%}.landing-header>a{font-size:10px}dialog{padding:20px}}
+@media print{dialog,.landing,.loading{display:none!important}}
 </style>
 </head>
 <body>
-<div class="shell">
+<div class="shell" hidden>
   <header class="masthead">
-    <div class="brand"><div class="mark" aria-hidden="true">&gt;_</div><div class="brand-copy"><strong>copilot-wrapped</strong><a class="author" href="https://github.com/sebastienlevert" target="_blank" rel="noopener noreferrer">by @sebastienlevert</a></div></div>
-    <span class="badge" id="period-badge">WRAPPED</span>
+    <div class="brand"><div class="mark" aria-hidden="true">&gt;_</div><div class="brand-copy"><a class="brand-title" href="#home">copilot-wrapped</a><a class="author" href="https://github.com/sebastienlevert" target="_blank" rel="noopener noreferrer">by @sebastienlevert</a></div></div>
+    <div class="header-meta"><a id="report-owner" class="report-owner" target="_blank" rel="noopener noreferrer" hidden></a><span class="badge" id="period-badge">WRAPPED</span></div>
   </header>
   <nav class="progress" aria-label="Story chapters" id="progress"></nav>
   <main>
@@ -40,7 +50,7 @@ main{min-height:0;position:relative;overflow:hidden}.slide{position:absolute;ins
       <div class="layout"><div><p class="eyebrow">01 / The conversation</p><h2>It started<br>with <em>a prompt.</em></h2><p class="subtitle">And then you kept the conversation going.</p><div class="big" id="prompts"></div><p class="metric-label">recorded prompts</p></div><div class="panel"><p class="panel-title">Small starts. Real momentum.</p><div class="mini-grid"><div><p class="mini-number" id="sessions"></p><p class="micro">sessions with activity</p></div><div><p class="mini-number" id="average"></p><p class="micro">prompts / session</p></div></div><p class="callout">Not lines of code. Not a productivity score.<br><strong>Just how often you brought an idea to the terminal.</strong></p></div></div>
     </section>
     <section class="slide" data-title="Your year, one day at a time" hidden>
-      <div class="layout"><div><p class="eyebrow">02 / Showing up</p><h2>A little green<br>goes <em>a long way.</em></h2><div class="big" id="active-days"></div><p class="metric-label">days you sent a prompt</p><p class="subtitle" id="busiest-day"></p></div><div class="panel"><p class="panel-title">Your prompt calendar</p><div class="calendar" id="calendar" role="img" aria-label="Daily prompt counts"></div><div class="legend">Less <i style="opacity:.15"></i><i style="opacity:.35"></i><i style="opacity:.65"></i><i></i> More</div><p class="callout" id="calendar-note"></p></div></div>
+      <div class="layout"><div><p class="eyebrow">02 / Showing up</p><h2>A little green<br>goes <em>a long way.</em></h2><div class="big" id="active-days"></div><p class="metric-label">days you sent a prompt</p><p class="subtitle" id="busiest-day"></p></div><div class="panel"><p class="panel-title" id="calendar-title">Your prompt calendar</p><div class="calendar" id="calendar" role="img" aria-label="Daily prompt counts"></div><div class="legend" id="calendar-legend">Less <i style="opacity:.15"></i><i style="opacity:.35"></i><i style="opacity:.65"></i><i></i> More</div><p class="callout" id="calendar-note"></p></div></div>
     </section>
     <section class="slide" data-title="The streak" hidden>
       <div class="layout"><div><p class="eyebrow">03 / A good habit</p><h2>You came back.<br>And <em>back.</em></h2><div class="big"><span id="streak"></span><em>.</em></div><p class="metric-label">consecutive days at your longest</p><p class="subtitle">Big ideas are nice.<br>Showing up for them is better.</p></div><div class="panel persona-panel"><div class="medal" aria-hidden="true">++</div><p class="micro">Momentum, not a mandate</p><p class="persona-name">Rest days count, too.</p><p class="subtitle">This is a celebration of the days you built. Not a reason to skip the days you didn't.</p></div></div>
@@ -61,18 +71,50 @@ main{min-height:0;position:relative;overflow:hidden}.slide{position:absolute;ins
       <div class="layout"><div><p class="eyebrow">08 / The reveal</p><h2>Your terminal<br>has <em>a type.</em></h2><p class="subtitle" id="persona-line"></p><p class="callout" id="persona-reason"></p><p class="micro">A playful pattern. Not a personality test.</p></div><div class="panel persona-panel"><div class="medal" id="persona-symbol" aria-hidden="true">&gt;_</div><p class="micro">Your coding archetype</p><p class="persona-name" id="persona-name"></p><p class="subtitle" style="margin-left:auto;margin-right:auto">Human in the loop.<br>Possibility in the terminal.</p></div></div>
     </section>
     <section class="slide" data-title="Keep the good part" hidden>
-      <div class="layout"><div><p class="eyebrow">09 / Made by you, with Copilot</p><h2>That was<br><em>your year.</em></h2><p class="subtitle">Keep the story. Share the highlights.<br>Then go make something worth unwrapping.</p><div class="swatches" aria-label="Share card color"><button class="swatch" data-color="#c5ff76" style="background:#c5ff76" aria-label="Lime card" aria-pressed="true"></button><button class="swatch" data-color="#b9a2ff" style="background:#b9a2ff" aria-label="Lilac card" aria-pressed="false"></button><button class="swatch" data-color="#88d9ef" style="background:#88d9ef" aria-label="Ice card" aria-pressed="false"></button></div><div class="actions"><button class="primary" id="download">Save share card &darr;</button><button class="secondary" id="copy">Copy caption</button></div><p class="status" id="share-status" role="status"></p><p class="callout">1080 &times; 1350 PNG. No prompts. No project names.<br>Sharing is entirely up to you.</p></div><div><canvas id="share-card" width="1080" height="1350" role="img" aria-label="Your aggregate-only Copilot Wrapped share card"></canvas></div></div>
+      <div class="layout"><div><p class="eyebrow">09 / Made by you, with Copilot</p><h2>That was<br><em>your year.</em></h2><p class="subtitle">Keep the story. Share the highlights.<br>Then go make something worth unwrapping.</p><div class="swatches" aria-label="Share card color"><button class="swatch" data-color="#c5ff76" style="background:#c5ff76" aria-label="Lime card" aria-pressed="true"></button><button class="swatch" data-color="#b9a2ff" style="background:#b9a2ff" aria-label="Lilac card" aria-pressed="false"></button><button class="swatch" data-color="#88d9ef" style="background:#88d9ef" aria-label="Ice card" aria-pressed="false"></button></div><div class="actions"><button class="primary" id="download">Save share card &darr;</button><button class="secondary" id="copy">Copy caption</button><button class="secondary" id="share-link">Share link</button></div><p class="status" id="share-status" role="status"></p><p class="callout">1080 &times; 1350 PNG. No prompts. No project names.<br>Sharing is entirely up to you.</p></div><div><canvas id="share-card" width="1080" height="1350" role="img" aria-label="Your aggregate-only Copilot Wrapped share card"></canvas></div></div>
     </section>
   </main>
   <div class="nav"><span class="page-number" id="page-number"></span><span class="micro nav-hint">Arrow keys to explore</span><div class="nav-buttons"><button id="prev" aria-label="Previous chapter">&larr; Back</button><button id="next" aria-label="Next chapter">Next &rarr;</button></div></div>
   <footer class="footer"><a href="https://github.com/sebastienlevert/copilot-wrapped" target="_blank" rel="noopener noreferrer">Make your own Copilot Wrapped &rarr;</a></footer>
   <p class="sr-only" aria-live="polite" id="announce"></p>
 </div>
+<div class="landing" id="landing" role="main" hidden>
+  <header class="landing-header"><div class="brand"><div class="mark" aria-hidden="true">&gt;_</div><div class="brand-copy"><a class="brand-title" href="#home">copilot-wrapped</a><a class="author" href="https://github.com/sebastienlevert" target="_blank" rel="noopener noreferrer">by @sebastienlevert</a></div></div><a href="https://github.com/sebastienlevert/copilot-wrapped" target="_blank" rel="noopener noreferrer">Get it on GitHub &rarr;</a></header>
+  <p class="site-error" id="site-error" role="alert" hidden></p>
+  <section class="landing-hero"><p class="eyebrow">Your year of agentic coding</p><h1>You built.<br>Let's <em>rewind.</em></h1><p class="subtitle">The prompts. The streaks. The agents you orchestrated. Turn the history on your computer into a story worth sharing.</p>
+    <form class="handle-form" id="demo-form" autocomplete="off"><label for="demo-handle">What's your GitHub handle?</label><input id="demo-handle" type="text" maxlength="40" placeholder="@your-handle" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="primary" type="submit">Try my demo &rarr;</button></form>
+    <p class="status" id="demo-error" role="status"></p><p class="share-disclosure">The preview uses fictional data. Your handle personalizes it; nothing is fetched or saved.</p>
+  </section>
+  <section class="landing-grid"><article class="panel"><h2>Run it locally.</h2><p>Your real recap comes from retained Copilot CLI history on your own computer. No account connection or upload.</p></article><article class="panel"><h2>Make it yours.</h2><p>Meet your model lineup, your coding rhythm and your agentic personality. Token figures stay opt-in.</p></article><article class="panel"><h2>Pass it on.</h2><p>Copy a public link or save a share card. The link carries only your chosen summary, not your sessions.</p></article></section>
+  <section class="install" id="get-started"><p class="eyebrow">Make your real Wrapped</p><h2>One skill.<br><em>Your whole story.</em></h2><p>Install the plugin in Copilot CLI:</p><pre><code>copilot plugin install sebastienlevert/copilot-wrapped</code></pre><p>Then ask Copilot for your Wrapped, or run:</p><pre><code>/copilot-wrapped</code></pre><p>Prefer running the generator directly? Clone the repository and use Python 3.9+:</p><pre><code>python skills/copilot-wrapped/scripts/wrapped.py</code></pre><p>At the end, choose <strong>Share link</strong>. Enter your GitHub handle and review what will be public. The app uses no cookies, browser storage, database or analytics. Anyone with your link can read its summary.</p></section>
+  <footer class="landing-footer"><span>Built for humans who build with agents.</span><a href="https://github.com/sebastienlevert/copilot-wrapped" target="_blank" rel="noopener noreferrer">Source, setup and methodology &rarr;</a></footer>
+</div>
+<dialog id="share-dialog" aria-labelledby="share-title"><div class="dialog-heading"><h2 id="share-title">Make it yours.</h2><button class="close-dialog" id="close-share" type="button" aria-label="Close sharing dialog">&times;</button></div>
+  <form class="share-form" id="share-form" autocomplete="off"><label for="share-handle">GitHub handle for this Wrapped</label><input id="share-handle" type="text" maxlength="40" placeholder="@your-handle" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <p class="share-disclosure">The link will contain your handle, year, activity totals, hourly activity, top tools/models and archetype. No prompts, paths or exact dates. Anyone with the link can read it. Nothing is uploaded or saved by this app.</p>
+    <label class="share-check" id="share-token-option" hidden><input id="share-tokens" type="checkbox">Include token figures in this link</label>
+    <button class="primary" type="submit">Copy share link</button><input id="share-url" type="url" aria-label="Shareable Wrapped URL" readonly hidden><p class="status" id="link-status" role="status"></p>
+  </form>
+</dialog>
+<p class="loading" id="loading">Unwrapping&hellip;</p>
 <script id="wrapped-data" type="application/json">__WRAPPED_DATA__</script>
+<script id="wrapped-demo" type="application/json">__DEMO_DATA__</script>
+<script>__SHARE_SCRIPT__</script>
 <script>
 "use strict";
-const data=JSON.parse(document.getElementById("wrapped-data").textContent);
 const $=id=>document.getElementById(id);
+const embeddedData=JSON.parse($("wrapped-data").textContent);
+const demoData=JSON.parse($("wrapped-demo").textContent);
+const blueprint=document.querySelector(".shell").cloneNode(true);
+const publicViewer="https://sebastienlevert.github.io/copilot-wrapped/";
+let disposeStory=()=>{},currentStory=null,draftHandle="",navigation=0;
+function renderStory(data){
+disposeStory();
+document.documentElement.classList.remove("marketing");
+$("landing").hidden=true;
+const shell=blueprint.cloneNode(true);shell.hidden=false;
+document.querySelector(".shell").replaceWith(shell);
+const keys=new AbortController();
 const fmt=n=>Number(n).toLocaleString("en-US");
 const short=n=>n>=1e9?(n/1e9).toFixed(1)+"B":n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?(n/1e3).toFixed(1)+"K":fmt(n);
 const put=(id,value)=>{$(id).textContent=value;};
@@ -90,13 +132,20 @@ function ranks(id,rows,maxRows=5){
 }
 put("period-badge",(data.demo?"DEMO / ":"")+data.period);
 put("cover-year",data.period+" / YOUR YEAR OF AGENTIC CODING");
-put("demo-notice",data.demo?"DEMO EDITION - invented history, real experience.":data.prompts?"Entirely offline. Entirely yours.":"No recorded prompts for this period.");
+put("demo-notice",data.demo?"DEMO EDITION - invented history, real experience.":data.shared_summary?"Your year. Your story.":data.prompts?"Entirely offline. Entirely yours.":"No recorded prompts for this period.");
 put("prompts",fmt(data.prompts));put("sessions",fmt(data.sessions));
 put("average",data.sessions?(data.prompts/data.sessions).toFixed(1):"0");
 put("active-days",fmt(data.active_days));put("streak",fmt(data.streak));
 const dayEntries=Object.entries(data.days),biggest=dayEntries.slice().sort((a,b)=>b[1]-a[1])[0];
 put("busiest-day",biggest?biggest[0]+" was your biggest day. "+fmt(biggest[1])+" prompts. You had things to make.":"A blank calendar is a perfectly good place to start.");
-if(dayEntries.length){
+if(data.shared_summary){
+  put("busiest-day","You showed up for your ideas.");
+  put("calendar-title","Your active-day constellation");
+  $("calendar").setAttribute("aria-label","Recorded active days");
+  $("calendar-legend").hidden=true;
+  for(let i=0;i<Math.min(data.active_days,366);i++){const dot=document.createElement("span");dot.className="day";dot.style.background="var(--accent)";$("calendar").append(dot);}
+  put("calendar-note",data.active_days>366?"Showing 366 of "+fmt(data.active_days)+" active days. Exact dates stay in the local report.":"One dot per active day. Exact dates stay in the local report.");
+}else if(dayEntries.length){
   const end=new Date((data.period==="All time"?data.coverage.last_prompt:data.period+"-12-31")+"T00:00:00Z");
   const start=new Date(data.period==="All time"?end.getTime()-365*86400000:Date.UTC(Number(data.period),0,1));
   const max=Math.max(...Object.values(data.days),1);
@@ -107,7 +156,7 @@ if(dayEntries.length){
     $("calendar").append(dot);
   }
 }else empty("calendar","No prompt dates recorded.");
-put("calendar-note",data.period==="All time"?"Last 366 calendar days through your latest prompt. Totals cover all retained history.":"One dot per calendar day. Brighter means more prompts, not more hours worked.");
+if(!data.shared_summary)put("calendar-note",data.period==="All time"?"Last 366 calendar days through your latest prompt. Totals cover all retained history.":"One dot per calendar day. Brighter means more prompts, not more hours worked.");
 const peak=data.hours.indexOf(Math.max(...data.hours));
 put("peak-hour",data.prompts?String(peak).padStart(2,"0")+":00":"--:--");
 put("clock-person",!data.prompts?"possibility person.":peak<6||peak>=22?"night person.":peak<12?"morning person.":"day person.");
@@ -160,11 +209,11 @@ function show(index){
 }
 $("prev").addEventListener("click",()=>show(current-1));$("next").addEventListener("click",()=>show(current+1));$("start").addEventListener("click",()=>show(1));
 document.addEventListener("keydown",event=>{
-  if(event.altKey||event.ctrlKey||event.metaKey||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;
+  if($("share-dialog").open||event.altKey||event.ctrlKey||event.metaKey||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;
   if(event.key==="ArrowRight"||event.key==="ArrowLeft"||event.key==="Home"||event.key==="End"){
     event.preventDefault();show(event.key==="Home"?0:event.key==="End"?slides.length-1:current+(event.key==="ArrowRight"?1:-1));
   }
-});
+},{signal:keys.signal});
 let touch=null;
 document.querySelector("main").addEventListener("touchstart",e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});
 document.querySelector("main").addEventListener("touchend",e=>{if(!touch)return;const x=e.changedTouches[0].clientX-touch[0],y=e.changedTouches[0].clientY-touch[1];if(Math.abs(x)>70&&Math.abs(x)>Math.abs(y)*1.5)show(current+(x<0?1:-1));touch=null;},{passive:true});
@@ -176,6 +225,7 @@ function drawCard(){
   ctx.fillStyle=accent;ctx.fillRect(68,70,44,44);ctx.fillStyle="#090e13";ctx.font="bold 21px monospace";ctx.fillText(">_",77,100);
   ctx.fillStyle="#f4f7f3";ctx.font="bold 25px sans-serif";ctx.fillText("copilot-wrapped",130,102);
   ctx.fillStyle="#9cacae";ctx.font="20px monospace";ctx.fillText(data.period+(data.demo?" / DEMO":""),68,180);
+  if(data.handle){ctx.font="22px monospace";ctx.fillText("@"+data.handle,68,222);}
   ctx.fillStyle="#f4f7f3";ctx.font="bold 112px sans-serif";ctx.fillText("I built.",60,320);ctx.fillStyle=accent;ctx.fillText("Here's the",60,440);ctx.fillText("rewind.",60,560);
   const thirdMetric=includeTokens?[usageKnown?short(total):"UNKNOWN","TOKENS"]:[fmt(data.sessions),"SESSIONS"];
   const metrics=[[short(data.prompts),"PROMPTS"],[fmt(data.active_days),"ACTIVE DAYS"],thirdMetric,[fmt(data.streak)+" days","BEST STREAK"]];
@@ -191,14 +241,81 @@ $("download").addEventListener("click",()=>{
     const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="copilot-wrapped-"+data.period.replaceAll(" ","-").toLowerCase()+(data.demo?"-demo":"")+".png";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);put("share-status","Share card saved. Your project names and prompts stay out of it.");
   },"image/png");
 });
-const caption=(data.demo?"Demo: ":"")+"My "+data.period+" with GitHub Copilot CLI: "+fmt(data.prompts)+" prompts, "+fmt(data.active_days)+" active days, a "+data.streak+"-day streak. Apparently I'm "+data.persona.name+". #CopilotWrapped\nhttps://github.com/sebastienlevert/copilot-wrapped";
+const caption=()=>(data.demo?"Demo: ":"")+(data.handle?"@"+data.handle+" / ":"")+"My "+data.period+" with GitHub Copilot CLI: "+fmt(data.prompts)+" prompts, "+fmt(data.active_days)+" active days, a "+data.streak+"-day streak. Apparently I'm "+data.persona.name+". #CopilotWrapped\nhttps://github.com/sebastienlevert/copilot-wrapped";
 $("copy").addEventListener("click",async()=>{
-  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(caption);}else{const area=document.createElement("textarea");area.value=caption;document.body.append(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Clipboard unavailable");}put("share-status","Caption copied. Add your card when you're ready.");}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(caption());}else{const area=document.createElement("textarea");area.value=caption();document.body.append(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Clipboard unavailable");}put("share-status","Caption copied. Add your card when you're ready.");}
   catch{put("share-status","Clipboard unavailable. Your share card still downloads locally.");}
 });
-drawCard();fitSlides();show(0);
-new ResizeObserver(fitSlides).observe(document.querySelector("main"));
-new MutationObserver(fitSlides).observe($("share-status"),{childList:true,characterData:true,subtree:true});
+function personalize(name){
+  data.handle=WrappedShare.handle(name);
+  const owner=$("report-owner");owner.textContent="@"+data.handle;owner.title="@"+data.handle;
+  owner.href="https://github.com/"+encodeURIComponent(data.handle);owner.hidden=false;
+  put("cover-year","@"+data.handle+" / "+data.period);
+  drawCard();fitSlides();
+}
+$("share-link").addEventListener("click",openShare);
+currentStory={data,personalize};
+if(data.handle)personalize(data.handle);else{drawCard();fitSlides();}
+show(0);
+const resize=new ResizeObserver(fitSlides);resize.observe(document.querySelector("main"));
+const feedback=new MutationObserver(fitSlides);feedback.observe($("share-status"),{childList:true,characterData:true,subtree:true});
+disposeStory=()=>{keys.abort();resize.disconnect();feedback.disconnect();if($("share-dialog").open)$("share-dialog").close();};
+}
+function showLanding(error=""){
+  disposeStory();currentStory=null;document.querySelector(".shell").hidden=true;
+  document.documentElement.classList.add("marketing");$("landing").hidden=false;
+  $("site-error").textContent=error;$("site-error").hidden=!error;
+}
+async function route(){
+  const generation=++navigation;$("loading").hidden=false;
+  try{
+    const hash=location.hash;
+    if(hash==="#demo"){
+      const sample=JSON.parse(JSON.stringify(demoData));
+      if(draftHandle)sample.handle=draftHandle;
+      renderStory(sample);
+    }else if(!hash&&embeddedData){
+      renderStory(JSON.parse(JSON.stringify(embeddedData)));
+    }else if(!hash||hash==="#home"||hash==="#get-started"){
+      showLanding();if(hash==="#get-started")$("get-started").scrollIntoView();
+    }else{
+      const summary=await WrappedShare.decode(hash);
+      if(generation!==navigation)return;
+      renderStory(WrappedShare.toStats(summary));
+    }
+  }catch{
+    if(generation===navigation)showLanding("This share link is invalid, too large, or from a newer version. Ask the sender for a fresh link.");
+  }finally{if(generation===navigation)$("loading").hidden=true;}
+}
+function openShare(){
+  if(!currentStory)return;
+  $("share-form").reset();$("share-handle").value=currentStory.data.handle||"";
+  $("share-token-option").hidden=currentStory.data.include_tokens!==true;
+  $("share-url").value="";$("share-url").hidden=true;$("link-status").textContent="";
+  $("share-dialog").showModal();$("share-handle").focus();
+}
+$("close-share").addEventListener("click",()=>$("share-dialog").close());
+$("share-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const story=currentStory;if(!story)return;
+  try{
+    const name=WrappedShare.handle($("share-handle").value);
+    const summary=WrappedShare.fromStats(story.data,name,$("share-tokens").checked);
+    const fragment=await WrappedShare.encode(summary);
+    if(story!==currentStory)return;
+    story.personalize(name);
+    const url=publicViewer+"#"+fragment;$("share-url").value=url;$("share-url").hidden=false;
+    try{await navigator.clipboard.writeText(url);$("link-status").textContent="Link copied. Share it only where you want these highlights public.";}
+    catch{$("share-url").select();$("link-status").textContent="Your link is ready. Select and copy it to share.";}
+  }catch(error){$("link-status").textContent=error.message;}
+});
+$("demo-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  try{draftHandle=WrappedShare.handle($("demo-handle").value);$("demo-error").textContent="";location.hash="demo";}
+  catch(error){$("demo-error").textContent=error.message;}
+});
+window.addEventListener("hashchange",route);
+route();
 </script>
 </body>
 </html>

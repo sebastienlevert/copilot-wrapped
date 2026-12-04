@@ -108,6 +108,49 @@ embedded HTML data nor JSON contains token amounts, including per-model amounts.
 The default share card shows sessions instead. There is no browser toggle that
 reveals hidden amounts; regenerate with the flag only if you want to share them.
 
+## Share a public link
+
+The final chapter's **Share link** button asks for your GitHub handle and shows
+what will be public. It creates a versioned, compressed URL fragment for the
+Pages viewer. The handle personalizes the story and image; it is not used to
+look up your profile, avatar, repositories, or activity.
+
+The link contains an allowlisted aggregate summary: your handle, year, activity
+totals, hourly activity, top tools/models and archetype. Exact dates, prompts,
+paths, session IDs, internal metadata and project/skill names stay out. Public
+summaries use an active-day constellation rather than pretending to include the
+local dated calendar. Shared figures are self-reported, not authenticated.
+
+Token figures are excluded from links by default **even if your local report
+includes them**. The share dialog offers a separate unchecked opt-in when those
+figures are available. Anyone with the link can decode its contents: compression
+is not encryption. Review the disclosure before sharing.
+
+The app uses no cookies, localStorage, sessionStorage, IndexedDB, account login,
+analytics, database, report upload or backend API. Form state is in memory;
+deliberately shared summaries live in their URLs. A fresh visit without a report
+payload starts at the marketing/how-to page, with a fictional personalized demo.
+Normal static-host access logs cannot receive the URL fragment. Other people
+and services can retain a link you give them.
+
+### Static site preview
+
+The same bundled renderer produces the standalone reports and the data-free
+Pages entry point:
+
+```shell
+python scripts/build_site.py
+python -m http.server 8000 --directory docs
+```
+
+Open `http://localhost:8000`. The generated site lives in `docs/index.html`;
+`docs/.nojekyll` makes it ready for static Pages hosting. This change does
+**not** enable Pages, change repository settings, merge the PR or deploy a site.
+The canonical copied-link target is
+`https://sebastienlevert.github.io/copilot-wrapped/`; it works publicly once
+the site is published. Generic social previews and downloadable PNGs are used;
+personalized server-rendered previews and short-link storage are not included.
+
 ## The math, without the mythology
 
 The collector reads only `session-store.db` and
@@ -182,6 +225,8 @@ Browser verification only (not needed to generate a story):
 python -m pip install -r requirements-dev.txt
 python -m playwright install chromium
 python tests/browser_check.py
+python tests/site_check.py
+python scripts/build_site.py --check
 ```
 
 The browser check uses installed Edge on Windows or Playwright Chromium
@@ -189,6 +234,12 @@ elsewhere. It runs the real CLI against synthetic data and checks all chapters,
 three viewport widths, keyboard controls, reduced motion, PNG download,
 console errors, and absence of network requests. `--artifacts FOLDER` also saves
 the fictional story, opening screenshot, and share card.
+
+The static-site check serves the actual generated app on an ephemeral loopback
+port and tests demo/share/reload flows, separate token consent, malformed and
+oversize links, safe text handling, no storage writes/cookies and no report data
+in HTTP requests. It stops its test server before exiting. `--artifacts FOLDER`
+saves only synthetic marketing and shared-story screenshots.
 
 CI runs the standard-library tests on Windows, macOS, and Linux with Python
 3.9/3.12, plus the browser flow on Linux. No personal-history fixtures belong
