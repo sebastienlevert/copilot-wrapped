@@ -110,6 +110,37 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(stats["models"], [["gpt-5.3-codex", 1, 120]])
         self.assertEqual(stats["coverage"]["usage_calls"], 1)
 
+    def test_injected_index_turn_is_excluded_without_losing_retained_turns(self):
+        db = self.db()
+        db.executemany("INSERT INTO turns VALUES(?,?,?)", [
+            ("a", "2026-03-08T10:00:00Z", "human"),
+            ("a", "2026-03-08 10:01:00+00:00", "injected"),
+            ("a", "2026-03-08T10:02:00Z", "retained human")])
+        db.commit()
+        self.log("a", [self.event("user.message"),
+                       self.event("user.message", {"source": "memory"}, date="2026-03-08T10:01:00Z")])
+        self.assertEqual(self.stats()["prompts"], 2)
+
+    def test_excluded_event_absent_from_index_does_not_remove_human_turns(self):
+        db = self.db()
+        db.executemany("INSERT INTO turns VALUES(?,?,?)", [
+            ("a", "2026-03-08T10:00:00Z", "human"),
+            ("a", "2026-03-08T10:02:00Z", "retained human")])
+        db.commit()
+        self.log("a", [self.event("user.message"),
+                       self.event("user.message", {"source": "memory"}, date="2026-03-08T10:01:00Z")])
+        self.assertEqual(self.stats()["prompts"], 2)
+
+    def test_injected_timestamp_collision_preserves_known_human_turn(self):
+        db = self.db()
+        db.executemany("INSERT INTO turns VALUES(?,?,?)", [
+            ("a", "2026-03-08T10:00:00Z", "human"),
+            ("a", "2026-03-08T10:02:00Z", "retained human")])
+        db.commit()
+        self.log("a", [self.event("user.message"),
+                       self.event("user.message", {"source": "memory"})])
+        self.assertEqual(self.stats()["prompts"], 2)
+
     def test_new_usage_records_deduplicate_child_mirrors_and_checkpoints(self):
         usage = {"usage": {"model": "claude-sonnet-5", "inputTokens": 1000, "outputTokens": 50,
                            "cacheReadTokens": 800, "cacheWriteTokens": 100,
@@ -190,6 +221,7 @@ class HistoryTests(unittest.TestCase):
         rendered = wrapped.render(stats)
         payload = json.loads(rendered.split('<script id="wrapped-data" type="application/json">')[1].split("</script>")[0])
         self.assertFalse(payload["include_tokens"])
+        self.assertTrue(payload["local_only"])
         self.assertNotIn("tokens", payload)
         self.assertTrue(all(len(row) == 2 for row in payload["models"]))
         self.assertEqual(payload["prompts"], stats["prompts"])
@@ -204,6 +236,7 @@ class HistoryTests(unittest.TestCase):
         sample = rendered.split('<script id="wrapped-demo" type="application/json">')[1].split("</script>")[0]
         self.assertIsNone(json.loads(payload))
         self.assertTrue(json.loads(sample)["demo"])
+        self.assertFalse(json.loads(sample)["local_only"])
         self.assertNotIn("tokens", json.loads(sample))
         self.assertNotIn("__SHARE_SCRIPT__", rendered)
 
@@ -247,6 +280,7 @@ class CLITests(unittest.TestCase):
         self.assertGreater(stats["prompts"], 0)
         self.assertEqual(stats["persona"]["name"], "The Conductor")
         self.assertFalse(stats["include_tokens"])
+        self.assertTrue(stats["local_only"])
         self.assertNotIn("tokens", stats)
         self.assertTrue(all(len(row) == 2 for row in stats["models"]))
 
@@ -258,6 +292,15 @@ class CLITests(unittest.TestCase):
         self.assertTrue(stats["include_tokens"])
         self.assertGreater(stats["tokens"]["input"], 0)
         self.assertTrue(all(len(row) == 3 for row in stats["models"]))
+
+    def test_cli_shareable_export_requires_explicit_opt_in(self):
+        result = subprocess.run([sys.executable, str(SCRIPT), "--demo", "--json", "--shareable",
+                                 "--year", "2026"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        stats = json.loads(result.stdout)
+        self.assertFalse(stats["local_only"])
+        self.assertFalse(stats["include_tokens"])
+        self.assertNotIn("tokens", stats)
 
     def test_cli_writes_html_preserves_existing_and_force_replaces(self):
         with tempfile.TemporaryDirectory() as folder:

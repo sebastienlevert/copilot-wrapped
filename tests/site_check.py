@@ -25,7 +25,7 @@ requests = []
 temporary = tempfile.TemporaryDirectory()
 local_story = Path(temporary.name) / "local.html"
 subprocess.run([sys.executable, str(ROOT / "skills/copilot-wrapped/scripts/wrapped.py"),
-                "--demo", "--year", "2026", "--no-open", "--output", str(local_story)], check=True)
+                "--demo", "--year", "2026", "--no-open", "--shareable", "--output", str(local_story)], check=True)
 
 
 class Handler(SimpleHTTPRequestHandler):

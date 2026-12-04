@@ -10,16 +10,12 @@ An original, unofficial GitHub Copilot CLI skill. No account. No uploads.
 No runtime dependencies beyond **Python 3.9+**. Not affiliated with GitHub,
 Microsoft, or Spotify.
 
-![Copilot Wrapped opening chapter, using fictional demo data](https://raw.githubusercontent.com/sebastienlevert/copilot-wrapped/feat/copilot-wrapped/docs/preview.png)
-
-> **Preview release:** the implementation is on `feat/copilot-wrapped` while its
-> draft PR is reviewed. Use the preview checkout below; default-branch plugin
-> installation becomes available after it lands.
+![Copilot Wrapped opening chapter, using fictional demo data](https://raw.githubusercontent.com/sebastienlevert/copilot-wrapped/main/docs/preview.png)
 
 ## Try it
 
 ```shell
-git clone --branch feat/copilot-wrapped https://github.com/sebastienlevert/copilot-wrapped.git
+git clone https://github.com/sebastienlevert/copilot-wrapped.git
 cd copilot-wrapped
 python skills/copilot-wrapped/scripts/wrapped.py --demo
 ```
@@ -34,16 +30,19 @@ python skills/copilot-wrapped/scripts/wrapped.py
 python skills/copilot-wrapped/scripts/wrapped.py 2025
 python skills/copilot-wrapped/scripts/wrapped.py all
 python skills/copilot-wrapped/scripts/wrapped.py --json
+python skills/copilot-wrapped/scripts/wrapped.py --shareable
 python skills/copilot-wrapped/scripts/wrapped.py --include-tokens
 ```
 
 Each run saves one self-contained HTML file in your current directory and opens
 it in your browser. Existing files are preserved; select another `--output` or
 explicitly pass `--force` to replace one.
+The default is local-only: no sharing controls, handle prompt or hosted routing.
+Use `--shareable` only if you want to enable the optional public-link flow.
 
 ## Install the skill
 
-From your preview checkout:
+From your checkout:
 
 ```shell
 copilot skill add ./skills
@@ -54,8 +53,19 @@ it. Start a new Copilot CLI session, then ask for **"my Copilot Wrapped"** or ru
 `/copilot-wrapped`. It runs the same local generator without sending your raw
 history to the agent.
 
-After the implementation lands on the default branch, the repository can also
-be installed as a plugin:
+Natural requests work too:
+
+| Ask Copilot | Result |
+|---|---|
+| "Give me my Copilot Wrapped for 2026" | Private local HTML by default |
+| "Keep my Wrapped offline, without token figures" | Local-only, no handle or sharing prompt |
+| "Make my Wrapped shareable with a public link" | Local HTML with explicit sharing controls |
+| "Include token figures, but keep the page private" | Local-only with the optional token chapter |
+
+The skill handles the flags. Conflicting privacy/public-link requests are
+clarified rather than silently choosing public sharing.
+
+Or install the repository directly as a plugin:
 
 ```shell
 copilot plugin install sebastienlevert/copilot-wrapped
@@ -96,6 +106,7 @@ navigation, and printing.
 | `--demo` | Deterministic fictional history; never reads your Copilot home |
 | `--json` | Aggregate-only JSON to stdout instead of HTML |
 | `--include-tokens` | Opt into token figures in the story, share card, and JSON |
+| `--shareable` | Enable optional public-link controls; without it, output is local-only |
 | `--home PATH` | Copilot home; otherwise `COPILOT_HOME`, then `~/.copilot` |
 | `--output FILE` | HTML destination; parent directory must already exist |
 | `--no-open` | Save without launching a browser |
@@ -110,10 +121,15 @@ reveals hidden amounts; regenerate with the flag only if you want to share them.
 
 ## Share a public link
 
-The final chapter's **Share link** button asks for your GitHub handle and shows
+First generate with `--shareable`, or ask the skill to make a public share link.
+Only that mode includes the final chapter's **Share link** button, which asks for your GitHub handle and shows
 what will be public. It creates a versioned, compressed URL fragment for the
 Pages viewer. The handle personalizes the story and image; it is not used to
 look up your profile, avatar, repositories, or activity.
+
+Local-only reports ignore hosted/demo/share fragment routes and do not expose
+link creation or require a handle, account, hosted assets or network. Their
+navigation, themes, printing and PNG export work with networking disabled.
 
 The link contains an allowlisted aggregate summary: your handle, year, activity
 totals, hourly activity, top tools/models and archetype. Exact dates, prompts,
@@ -161,6 +177,8 @@ stores, settings, source repositories, or other Copilot clients.
 - **Prompts:** timestamped user messages. Event logs exclude known non-user
   message sources. The index supplies retained turns when logs are absent or
   shorter. These sources are alternatives per session, not added together.
+  Known non-user events are removed from indexed candidates by matching normalized
+  timestamps before comparing completeness; unmatched retained turns are preserved.
   Index-only turns cannot reliably identify all injected or automated prompts.
 - **Sessions:** sessions with any timestamped event, prompt, or supported usage
   record in the selected period, not just sessions created that year.

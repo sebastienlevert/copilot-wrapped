@@ -199,6 +199,7 @@ class Collector:
                 continue
             sid = folder.name
             event_prompts = []
+            excluded_prompts = Counter()
             seen = set()
             seen_usage = set()
             has_user_event = False
@@ -233,6 +234,8 @@ class Collector:
                             # Do not mistake peer-agent delivery for a human prompt.
                             if source in (None, "user", "cli"):
                                 event_prompts.append(dt)
+                            else:
+                                excluded_prompts[dt] += 1
                         elif kind == "tool.execution_start":
                             self.tools[tool_label(data.get("toolName"))] += 1
                         elif kind == "skill.invoked":
@@ -262,9 +265,13 @@ class Collector:
                                 "cache_write": usage.get("cacheWriteTokens")}, "events")
                 self.logs += 1
                 if has_user_event:
+                    candidate = Counter(self.prompts.get(sid, []))
+                    accepted = Counter(event_prompts)
+                    for dt, count in excluded_prompts.items():
+                        candidate[dt] -= min(count, max(0, candidate[dt] - accepted[dt]))
+                    indexed = list(candidate.elements())
                     # Index and log are alternatives, not additive. Keep the more complete count.
-                    if len(event_prompts) >= len(self.prompts.get(sid, [])):
-                        self.prompts[sid] = event_prompts
+                    self.prompts[sid] = event_prompts if len(event_prompts) >= len(indexed) else indexed
             except (OSError, UnicodeError):
                 self.warnings["unreadable event logs"] += 1
 
@@ -355,21 +362,22 @@ def demo(year):
     return result
 
 
-def report_data(stats, include_tokens=False):
+def report_data(stats, include_tokens=False, shareable=False):
     result = dict(stats)
     result["include_tokens"] = include_tokens
+    result["local_only"] = not shareable
     if not include_tokens:
         result.pop("tokens", None)
         result["models"] = [row[:2] for row in stats["models"]]
     return result
 
 
-def render(stats, include_tokens=False):
+def render(stats, include_tokens=False, shareable=False):
     template = (ROOT / "assets" / "story.html").read_text(encoding="utf-8")
     def embedded(value):
         return json.dumps(value, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    payload = embedded(report_data(stats, include_tokens) if stats is not None else None)
-    sample = embedded(report_data(demo(2026)))
+    payload = embedded(report_data(stats, include_tokens, shareable) if stats is not None else None)
+    sample = embedded(report_data(demo(2026), shareable=True))
     share_script = (ROOT / "assets" / "share.js").read_text(encoding="utf-8")
     return template.replace("__SHARE_SCRIPT__", share_script).replace("__DEMO_DATA__", sample).replace("__WRAPPED_DATA__", payload)
 
@@ -410,6 +418,7 @@ def main(argv=None):
     parser.add_argument("--output", "-o", type=Path, help="HTML destination (parent directory must exist)")
     parser.add_argument("--json", action="store_true", help="Print aggregate-only JSON, not HTML")
     parser.add_argument("--include-tokens", action="store_true", help="Opt in to token figures in the story, share card, and JSON")
+    parser.add_argument("--shareable", action="store_true", help="Opt in to public-link controls; default output is local-only")
     parser.add_argument("--demo", action="store_true", help="Use synthetic data; never read history")
     parser.add_argument("--no-open", action="store_true", help="Do not launch a browser")
     parser.add_argument("--force", action="store_true", help="Replace an existing output")
@@ -428,11 +437,11 @@ def main(argv=None):
         stats = demo(year) if args.demo else collect(args.home, year, zone)
         stats["timezone"] = "UTC" if args.utc or args.demo else "Local time (including daylight saving)"
         if args.json:
-            print(json.dumps(report_data(stats, args.include_tokens), ensure_ascii=True, indent=2))
+            print(json.dumps(report_data(stats, args.include_tokens, args.shareable), ensure_ascii=True, indent=2))
             return 0
         output = args.output or Path.cwd() / ("copilot-wrapped-%s%s.html" % (
             period, "-demo" if args.demo else ""))
-        path = write_report(output, render(stats, args.include_tokens), args.force, args.home.resolve())
+        path = write_report(output, render(stats, args.include_tokens, args.shareable), args.force, args.home.resolve())
         print("Copilot Wrapped%s | %s prompts | %s sessions | %s active days" % (
             " [DEMO]" if stats["demo"] else "", format(stats["prompts"], ","), stats["sessions"], stats["active_days"]))
         print("You are %s. Story: %s" % (stats["persona"]["name"], path))

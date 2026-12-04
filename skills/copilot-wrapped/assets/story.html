@@ -86,7 +86,7 @@ dialog{width:min(520px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflo
     <p class="status" id="demo-error" role="status"></p><p class="share-disclosure">The preview uses fictional data. Your handle personalizes it; nothing is fetched or saved.</p>
   </section>
   <section class="landing-grid"><article class="panel"><h2>Run it locally.</h2><p>Your real recap comes from retained Copilot CLI history on your own computer. No account connection or upload.</p></article><article class="panel"><h2>Make it yours.</h2><p>Meet your model lineup, your coding rhythm and your agentic personality. Token figures stay opt-in.</p></article><article class="panel"><h2>Pass it on.</h2><p>Copy a public link or save a share card. The link carries only your chosen summary, not your sessions.</p></article></section>
-  <section class="install" id="get-started"><p class="eyebrow">Make your real Wrapped</p><h2>One skill.<br><em>Your whole story.</em></h2><p>Install the plugin in Copilot CLI:</p><pre><code>copilot plugin install sebastienlevert/copilot-wrapped</code></pre><p>Then ask Copilot for your Wrapped, or run:</p><pre><code>/copilot-wrapped</code></pre><p>Prefer running the generator directly? Clone the repository and use Python 3.9+:</p><pre><code>python skills/copilot-wrapped/scripts/wrapped.py</code></pre><p>At the end, choose <strong>Share link</strong>. Enter your GitHub handle and review what will be public. The app uses no cookies, browser storage, database or analytics. Anyone with your link can read its summary.</p></section>
+  <section class="install" id="get-started"><p class="eyebrow">Make your real Wrapped</p><h2>One skill.<br><em>Your whole story.</em></h2><p>Install the plugin in Copilot CLI:</p><pre><code>copilot plugin install sebastienlevert/copilot-wrapped</code></pre><p>Then ask naturally: <strong>&ldquo;Give me my Copilot Wrapped&rdquo;</strong> for a private local page, or <strong>&ldquo;Make my Wrapped shareable with a public link&rdquo;</strong> to enable sharing. You can also run:</p><pre><code>/copilot-wrapped</code></pre><p>Prefer the generator? Local-only is the default. The HTML works offline, with no account, upload, hosted assets or sharing controls:</p><pre><code>python skills/copilot-wrapped/scripts/wrapped.py</code></pre><p>For optional public-link controls, explicitly choose:</p><pre><code>python skills/copilot-wrapped/scripts/wrapped.py --shareable</code></pre><p>Only then does <strong>Share link</strong> ask for a GitHub handle and let you choose a public summary. Generation itself never uploads anything. The app uses no cookies, browser storage, database or analytics. Anyone with a link you deliberately create can read its summary.</p></section>
   <footer class="landing-footer"><span>Built for humans who build with agents.</span><a href="https://github.com/sebastienlevert/copilot-wrapped" target="_blank" rel="noopener noreferrer">Source, setup and methodology &rarr;</a></footer>
 </div>
 <dialog id="share-dialog" aria-labelledby="share-title"><div class="dialog-heading"><h2 id="share-title">Make it yours.</h2><button class="close-dialog" id="close-share" type="button" aria-label="Close sharing dialog">&times;</button></div>
@@ -104,6 +104,7 @@ dialog{width:min(520px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflo
 "use strict";
 const $=id=>document.getElementById(id);
 const embeddedData=JSON.parse($("wrapped-data").textContent);
+const localOnly=embeddedData?.local_only===true;
 const demoData=JSON.parse($("wrapped-demo").textContent);
 const blueprint=document.querySelector(".shell").cloneNode(true);
 const publicViewer="https://sebastienlevert.github.io/copilot-wrapped/";
@@ -253,7 +254,7 @@ function personalize(name){
   put("cover-year","@"+data.handle+" / "+data.period);
   drawCard();fitSlides();
 }
-$("share-link").addEventListener("click",openShare);
+if(localOnly)$("share-link").remove();else $("share-link").addEventListener("click",openShare);
 currentStory={data,personalize};
 if(data.handle)personalize(data.handle);else{drawCard();fitSlides();}
 show(0);
@@ -270,7 +271,9 @@ async function route(){
   const generation=++navigation;$("loading").hidden=false;
   try{
     const hash=location.hash;
-    if(hash==="#demo"){
+    if(localOnly){
+      renderStory(JSON.parse(JSON.stringify(embeddedData)));
+    }else if(hash==="#demo"){
       const sample=JSON.parse(JSON.stringify(demoData));
       if(draftHandle)sample.handle=draftHandle;
       renderStory(sample);
@@ -288,7 +291,7 @@ async function route(){
   }finally{if(generation===navigation)$("loading").hidden=true;}
 }
 function openShare(){
-  if(!currentStory)return;
+  if(localOnly||!currentStory)return;
   $("share-form").reset();$("share-handle").value=currentStory.data.handle||"";
   $("share-token-option").hidden=currentStory.data.include_tokens!==true;
   $("share-url").value="";$("share-url").hidden=true;$("link-status").textContent="";
@@ -297,6 +300,7 @@ function openShare(){
 $("close-share").addEventListener("click",()=>$("share-dialog").close());
 $("share-form").addEventListener("submit",async event=>{
   event.preventDefault();
+  if(localOnly)return;
   const story=currentStory;if(!story)return;
   try{
     const name=WrappedShare.handle($("share-handle").value);
@@ -311,6 +315,7 @@ $("share-form").addEventListener("submit",async event=>{
 });
 $("demo-form").addEventListener("submit",event=>{
   event.preventDefault();
+  if(localOnly)return;
   try{draftHandle=WrappedShare.handle($("demo-handle").value);$("demo-error").textContent="";location.hash="demo";}
   catch(error){$("demo-error").textContent=error.message;}
 });

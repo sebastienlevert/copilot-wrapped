@@ -17,7 +17,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Fail if the generated entry point is stale")
     args = parser.parse_args()
-    outputs = {"index.html": wrapped.render(None), "demo.html": wrapped.render(wrapped.demo(2026))}
+    outputs = {"index.html": wrapped.render(None), "demo.html": wrapped.render(wrapped.demo(2026), shareable=True)}
     for name, expected in outputs.items():
         destination = ROOT / "docs" / name
         if args.check:

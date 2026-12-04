@@ -51,6 +51,7 @@ const WrappedShare=(()=>{
     return result;
   }
   function fromStats(data,name,includeTokens=false){
+    if(data.local_only===true)throw new Error("This report is local-only. Regenerate with --shareable to create links.");
     const result={v:1,year:data.period,handle:handle(name),demo:data.demo===true,
       prompts:data.prompts,sessions:data.sessions,activeDays:data.active_days,streak:data.streak,
       toolCalls:data.tool_calls,skills:data.skills,agents:data.agents,hours:data.hours,
@@ -65,7 +66,7 @@ const WrappedShare=(()=>{
   }
   function toStats(value){
     const s=validate(value),p=personas[s.persona];
-    const data={version:1,demo:s.demo,period:s.year,handle:s.handle,shared_summary:true,
+    const data={version:1,demo:s.demo,period:s.year,handle:s.handle,shared_summary:true,local_only:false,
       prompts:s.prompts,sessions:s.sessions,active_days:s.activeDays,streak:s.streak,
       days:{},hours:s.hours,tools:s.tools,models:s.models,tool_calls:s.toolCalls,
       skills:s.skills,agents:s.agents,persona:{name:s.persona,line:p[0],reason:p[1]},

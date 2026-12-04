@@ -18,6 +18,32 @@ parser.add_argument("--artifacts", type=Path, help="Optional directory for synth
 args = parser.parse_args()
 
 
+def offline_fixture(directory):
+    home = directory / "offline-history"
+    session = home / "session-state" / "fixture"
+    session.mkdir(parents=True)
+    marker = "DO_NOT_UPLOAD_SYNTHETIC_PROMPT"
+    event = {"id": "one", "type": "user.message", "timestamp": "2026-03-08T10:00:00Z",
+             "data": {"source": "user", "content": marker}}
+    (session / "events.jsonl").write_text(json.dumps(event), encoding="utf-8")
+    output = directory / "offline.html"
+    guard = ('import runpy,socket,sys\n'
+             'def blocked(*a,**k): raise AssertionError("Network forbidden")\n'
+             'socket.create_connection=blocked\nsocket.getaddrinfo=blocked\n'
+             'socket.socket.connect=blocked\nsys.argv=sys.argv[1:]\n'
+             'runpy.run_path(sys.argv[0],run_name="__main__")')
+    env = os.environ.copy()
+    for key in ("GH_TOKEN", "GITHUB_TOKEN", "COPILOT_TOKEN", "GITHUB_COPILOT_TOKEN"):
+        env.pop(key, None)
+    env["GH_CONFIG_DIR"] = str(directory / "no-auth")
+    env["COPILOT_HOME"] = str(home)
+    subprocess.run([sys.executable, "-c", guard, str(ROOT / "skills/copilot-wrapped/scripts/wrapped.py"),
+                    "2026", "--home", str(home), "--output", str(output), "--no-open"],
+                   env=env, check=True)
+    assert marker not in output.read_text(encoding="utf-8")
+    return output
+
+
 def check_fixed_frame(page, width, height):
     page.set_viewport_size({"width": width, "height": height})
     page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
@@ -68,7 +94,7 @@ with tempfile.TemporaryDirectory() as temporary:
     with sync_playwright() as playwright:
         edge = Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Microsoft/Edge/Application/msedge.exe"
         browser = playwright.chromium.launch(executable_path=str(edge) if edge.exists() else None)
-        context = browser.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
+        context = browser.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True, offline=True)
         page = context.new_page()
         page.add_init_script("""
             window.cardText = [];
@@ -82,10 +108,29 @@ with tempfile.TemporaryDirectory() as temporary:
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
         page.on("request", lambda request: network.append(request.url) if request.url.startswith(("http:", "https:")) else None)
-        for include_tokens in (False, True):
-            output = Path(temporary) / "opt-in" if include_tokens else directory
+        private_story = offline_fixture(Path(temporary))
+        page.goto(private_story.as_uri())
+        page.locator(".shell").wait_for(state="visible")
+        assert page.locator("#share-link").count() == 0
+        page.evaluate("openShare()")
+        assert not page.locator("#share-dialog").evaluate("dialog => dialog.open")
+        assert page.evaluate("""() => {
+            try{WrappedShare.fromStats(JSON.parse(document.getElementById("wrapped-data").textContent),"offline-user");return false;}catch{return true;}
+        }""")
+        for fragment in ("#home", "#demo", "#v=1&data=bad"):
+            page.goto(private_story.as_uri() + fragment)
+            page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+            assert page.locator(".shell").is_visible() and page.locator("#landing").is_hidden()
+            assert page.locator("#share-url").input_value() == ""
+        page.keyboard.press("End")
+        with page.expect_download() as downloaded:
+            page.get_by_role("button", name="Save share card").click()
+        downloaded.value.save_as(Path(temporary) / "offline-card.png")
+        for include_tokens, shareable in ((False, False), (True, False), (False, True), (True, True)):
+            mode = ("shared" if shareable else "private") + ("-tokens" if include_tokens else "")
+            output = directory if shareable and not include_tokens else Path(temporary) / mode
             output.mkdir(parents=True, exist_ok=True)
-            flags = ["--include-tokens"] if include_tokens else []
+            flags = (["--include-tokens"] if include_tokens else []) + (["--shareable"] if shareable else [])
             story = output / "demo.html"
             subprocess.run([sys.executable, str(ROOT / "skills/copilot-wrapped/scripts/wrapped.py"),
                             "--demo", "--year", "2026", "--no-open", "--force",
@@ -110,6 +155,8 @@ with tempfile.TemporaryDirectory() as temporary:
             assert "BUILT LOCALLY" not in footer.inner_text() and "Not affiliated" not in footer.inner_text()
             payload = json.loads(page.locator("#wrapped-data").text_content())
             assert payload["include_tokens"] == include_tokens
+            assert payload["local_only"] != shareable
+            assert page.locator("#share-link").count() == int(shareable)
             assert ("tokens" in payload) == include_tokens
             assert all(len(row) == (3 if include_tokens else 2) for row in payload["models"])
             assert payload["demo"] and "content" not in payload and "cwd" not in payload
@@ -118,7 +165,7 @@ with tempfile.TemporaryDirectory() as temporary:
             canvas_text = page.evaluate("window.cardText")
             assert ("TOKENS" in canvas_text) == include_tokens
             assert ("SESSIONS" in canvas_text) != include_tokens
-            if args.artifacts and not include_tokens:
+            if args.artifacts and shareable and not include_tokens:
                 page.screenshot(path=str(output / "preview.png"), full_page=True, animations="disabled")
             page.get_by_role("button", name="Unwrap my year").click()
             assert page.locator("#page-number").inner_text() == f"02 / {chapters}"
@@ -172,7 +219,7 @@ with tempfile.TemporaryDirectory() as temporary:
             printed = page.locator(".slide").evaluate_all("slides => slides.map(slide => slide.getBoundingClientRect().top)")
             assert all(second > first for first, second in zip(printed, printed[1:]))
             page.emulate_media(media="screen", reduced_motion="reduce")
-            empty_story = Path(temporary) / ("empty-opt-in.html" if include_tokens else "empty.html")
+            empty_story = Path(temporary) / ("empty-" + mode + ".html")
             subprocess.run([sys.executable, str(ROOT / "skills/copilot-wrapped/scripts/wrapped.py"),
                             "--home", str(empty_home), "--year", "2026", "--no-open",
                             "--output", str(empty_story), *flags], check=True)
@@ -191,4 +238,4 @@ with tempfile.TemporaryDirectory() as temporary:
             assert not errors, errors
             assert not network, network
         browser.close()
-    print("PASS: default/opt-in privacy, 9/10 fixed-height chapters at 7 viewports, share-card labels/PNG, empty history, print, keyboard/swipe; no browser errors or network requests.")
+    print("PASS: network-blocked local generation, forced-offline browser, explicit sharing modes, token privacy, 9/10 fixed frames at 7 viewports, PNG/print/swipe; zero HTTP(S) requests or browser errors.")
