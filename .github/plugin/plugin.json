@@ -1,0 +1,9 @@
+{
+  "name": "copilot-wrapped",
+  "description": "Your year of agentic coding, told as a private offline story.",
+  "version": "0.1.0",
+  "author": { "name": "Sebastien Levert" },
+  "repository": "https://github.com/sebastienlevert/copilot-wrapped",
+  "license": "MIT",
+  "skills": ["./skills/"]
+}

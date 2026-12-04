@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+copilot-wrapped-*.html
+!docs/demo.html
+test-results/
+.venv/
