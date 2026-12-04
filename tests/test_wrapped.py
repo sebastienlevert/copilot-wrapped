@@ -56,8 +56,8 @@ class HistoryTests(unittest.TestCase):
         """)
         return db
 
-    def stats(self, year=2026, projects=False):
-        return wrapped.collect(self.home, year, UTC, projects)
+    def stats(self, year=2026):
+        return wrapped.collect(self.home, year, UTC)
 
     def test_log_deduplication_filtering_streak_and_privacy(self):
         events = [
@@ -76,7 +76,9 @@ class HistoryTests(unittest.TestCase):
         stats = self.stats()
         self.assertEqual((stats["prompts"], stats["streak"], stats["sessions"]), (2, 2, 1))
         self.assertEqual(stats["tools"], [["Edit files", 1], ["MCP tools", 1]])
-        self.assertEqual(stats["projects"], [["Project 01", 2]])
+        self.assertNotIn("projects", stats)
+        self.assertNotIn("project_count", stats)
+        self.assertNotIn("project_names", stats["coverage"])
         output = json.dumps(stats) + wrapped.render(stats)
         for secret in ("API_KEY_PRIVATE_CONTENT", "secret-client", "private_company", "secret-client-skill"):
             self.assertNotIn(secret, output)
@@ -91,7 +93,7 @@ class HistoryTests(unittest.TestCase):
         before = {p: hashlib.sha256(p.read_bytes()).digest() for p in (path, self.home / "session-store.db")}
         stats = self.stats()
         self.assertEqual(stats["prompts"], 1)
-        self.assertEqual(stats["project_count"], 1)
+        self.assertNotIn("project_count", stats)
         self.assertEqual(before, {p: hashlib.sha256(p.read_bytes()).digest() for p in before})
 
     def test_database_usage_preferred_over_duplicate_log_usage(self):
@@ -173,13 +175,10 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(stats["tokens"]["output"], 15)
         self.assertEqual(stats["coverage"]["warnings"]["usage records with incomplete or invalid token fields"], 1)
 
-    def test_project_opt_in_and_embedded_html_are_inert(self):
-        db = self.db()
-        db.execute("INSERT INTO sessions VALUES('a',?,NULL)", ("</script><script>alert(1)</script>",))
-        db.execute("INSERT INTO turns VALUES('a','2026-01-01T10:00:00Z','PRIVATE')")
-        db.commit()
-        stats = self.stats(projects=True)
-        self.assertTrue(stats["coverage"]["project_names"])
+    def test_embedded_html_is_inert(self):
+        self.log("a", [self.event("user.message")])
+        stats = self.stats()
+        stats["persona"]["line"] = "</script><script>alert(1)</script>"
         rendered = wrapped.render(stats)
         self.assertNotIn("</script><script>alert", rendered)
         payload = rendered.split('<script id="wrapped-data" type="application/json">')[1].split("</script>")[0]

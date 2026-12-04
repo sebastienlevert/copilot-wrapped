@@ -24,12 +24,10 @@ dependency installation, prompt analysis, or AI calls are needed by the generato
 Use `--demo` for a synthetic preview without touching history. Use `--json` only
 when aggregate numbers are needed; never read raw transcripts to enrich a story.
 An existing output is preserved: select another name, or ask before `--force`.
-Do not pass `--include-project-names` unless the user specifically opts in.
 
-The story is entirely offline, including fonts and charts. By default project
-names are replaced with Project 01, etc.; raw prompts, summaries, paths, skill
-names and custom tool/model identifiers are not emitted. The share card never
-contains project names, even with the opt-in flag.
+The story is entirely offline, including fonts and charts. Projects are not
+collected or reported. Raw prompts, summaries, paths, skill names and custom
+tool/model identifiers are not emitted.
 
 Explain limitations briefly: local CLI history only, retained data only, no IDE
 inline suggestions or cloud/account totals. Tokens are reported only when known;

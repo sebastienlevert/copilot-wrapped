@@ -66,7 +66,7 @@ also needs its bundled script and template.
 
 ## Unwrap it
 
-Twelve chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
+Eleven chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
 
 | Chapter | The reveal |
 |---|---|
@@ -74,7 +74,6 @@ Twelve chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
 | Showing up | Active days and a day-by-day calendar |
 | A good habit | Your longest consecutive-day streak |
 | Your clock | Prompt activity by hour, with local daylight-saving rules |
-| The rotation | Your most-visited project locations, anonymized by default |
 | Your co-stars | Models ranked by recorded usage calls |
 | Context | Input, output, and cached-input tokens, when known |
 | The toolkit | Tools by category, skill invocations, and subagent starts |
@@ -82,7 +81,7 @@ Twelve chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
 | The receipts | Coverage dates, data sources, and counted read warnings |
 | The share card | A 1080 x 1350 PNG in lime, lilac, or ice, plus a caption |
 
-The opening chapter makes twelve. The generated page works offline, including
+The opening chapter makes eleven. The generated page works offline, including
 fonts, charts, and PNG export. It supports small screens, reduced-motion
 preferences, keyboard navigation, and printing.
 
@@ -98,7 +97,6 @@ preferences, keyboard navigation, and printing.
 | `--output FILE` | HTML destination; parent directory must already exist |
 | `--no-open` | Save without launching a browser |
 | `--utc` | Group dates/hours in UTC instead of local time |
-| `--include-project-names` | Explicit opt-in to project basenames in the story only |
 | `--force` | Replace existing output, never a history file |
 
 Default period: this calendar year, or the previous year in January.
@@ -119,9 +117,6 @@ stores, settings, source repositories, or other Copilot clients.
 - **Calendar:** prompt dates in the OS local timezone at each event's date,
   including daylight saving; `--utc` makes comparisons reproducible. Streaks
   span consecutive prompt dates within the selected period.
-- **Projects:** recorded repository identity, falling back to working directory.
-  Folders are not necessarily unique repositories; worktrees can appear apart.
-  Missing project metadata doesn't erase prompts.
 - **Models/tokens:** per-call indexed `assistant_usage_events` when supported,
   otherwise `session.usage_record` or legacy `assistant.usage` events, choosing
   **one source per session**. The index can lag a live log. Event IDs/usage IDs
@@ -152,15 +147,14 @@ The generator makes no network requests. The page has a restrictive Content
 Security Policy and no analytics, remote images, external fonts, or libraries.
 Only clicking the public source link navigates outside the page.
 
-By default **both HTML and JSON exclude** prompts, responses, summaries,
+**Both HTML and JSON exclude** prompts, responses, summaries,
 session IDs, filesystem paths, project names, skill names, and arbitrary custom
-tool/model names. Data is computed, not AI-summarized. The share image and
-caption never include projects, even if you opt in for the story.
+tool/model names. Projects are not collected or reported. Data is computed,
+not AI-summarized.
 
 Your dates, work patterns, totals, and model preferences are still personal
-information. Review any artifact before sharing it. Opting into project names
-can reveal client or employer names; that opt-in is not a guarantee of
-redaction. Nothing is posted automatically. The CLI writes only your requested
+information. Review any artifact before sharing it. Nothing is posted
+automatically. The CLI writes only your requested
 report; a browser download is a separate user action. No persistent ledger or
 cache of your history is created.
 

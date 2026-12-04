@@ -95,14 +95,12 @@ def persona(stats):
 
 
 class Collector:
-    def __init__(self, year, zone, projects=False):
+    def __init__(self, year, zone):
         self.year = year
         self.zone = zone
-        self.projects = projects
         self.sessions = set()
         self.prompts = {}
         self.usage = {}
-        self.project_ids = {}
         self.tools = Counter()
         self.skills = 0
         self.agents = 0
@@ -151,15 +149,6 @@ class Collector:
                 def columns(table):
                     return {r[1] for r in db.execute("PRAGMA table_info(" + table + ")")}
 
-                if "sessions" in tables:
-                    cols = columns("sessions")
-                    if "id" in cols:
-                        names = ["id"] + [c for c in ("repository", "cwd") if c in cols]
-                        for row in db.execute("SELECT " + ",".join(names) + " FROM sessions"):
-                            entry = dict(zip(names, row))
-                            project = entry.get("repository") or entry.get("cwd")
-                            if project:
-                                self.project_ids[str(entry["id"])] = str(project)
                 if "turns" in tables and {"session_id", "timestamp"} <= columns("turns"):
                     condition = " WHERE user_message IS NOT NULL AND trim(user_message) != ''" if "user_message" in columns("turns") else ""
                     for session, value in db.execute("SELECT session_id,timestamp FROM turns" + condition):
@@ -233,10 +222,6 @@ class Collector:
                         data = event.get("data")
                         if not isinstance(data, dict):
                             continue
-                        if kind == "session.start":
-                            context = data.get("context")
-                            if isinstance(context, dict) and isinstance(context.get("cwd"), str):
-                                self.project_ids.setdefault(sid, context["cwd"])
                         if kind == "user.message":
                             has_user_event = True
                         dt = self.date(event.get("timestamp"))
@@ -308,15 +293,6 @@ class Collector:
                 tokens.update({k: values[k] for k in TOKEN_FIELDS})
                 if values["incomplete"]:
                     warnings["usage records with incomplete or invalid token fields"] += values["incomplete"]
-        projects = Counter()
-        for sid, prompts in self.prompts.items():
-            if prompts and sid in self.project_ids:
-                projects[self.project_ids[sid]] += len(prompts)
-        project_rows = []
-        for i, (name, count) in enumerate(projects.most_common(5), 1):
-            label = name.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
-            label = re.sub(r"[\x00-\x1f\x7f]", "", label)[:60]
-            project_rows.append([label if self.projects else "Project %02d" % i, count])
         result = {
             "version": 1, "demo": False,
             "period": str(self.year) if self.year else "All time",
@@ -325,7 +301,6 @@ class Collector:
             "prompts": sum(days.values()), "active_days": len(days),
             "streak": longest_streak(days), "days": dict(sorted(days.items())),
             "hours": hours, "weekdays": weekdays, "heatmap": heatmap,
-            "projects": project_rows, "project_count": len(projects),
             "tools": [list(x) for x in self.tools.most_common(6)],
             "tool_calls": sum(self.tools.values()), "skills": self.skills,
             "agents": self.agents, "tokens": dict(tokens),
@@ -334,7 +309,6 @@ class Collector:
                 "first_prompt": min(days, default=None), "last_prompt": max(days, default=None),
                 "logs_read": self.logs, "usage_calls": sum(sources.values()),
                 "usage_sources": dict(sources), "index_prompts": self.index_prompts,
-                "project_names": self.projects,
                 "warnings": dict(warnings),
             },
         }
@@ -342,13 +316,13 @@ class Collector:
         return result
 
 
-def collect(home, year, zone, projects=False):
+def collect(home, year, zone):
     home = Path(home)
     if not home.is_dir():
         raise ValueError("Copilot history directory not found. Use --home or try --demo.")
     if not (home / "session-store.db").exists() and not (home / "session-state").exists():
         raise ValueError("No Copilot CLI history found. Use --home or try --demo.")
-    collector = Collector(year, zone, projects)
+    collector = Collector(year, zone)
     collector.database(home / "session-store.db")
     collector.events(home / "session-state")
     result = collector.result()
@@ -366,7 +340,6 @@ def demo(year):
         if day % 7 in (0, 6) and day % 5:
             continue
         sid = "demo-%d" % day
-        collector.project_ids[sid] = ("orbit", "tiny-garden", "weekend-api")[day % 3]
         for prompt in range(4 + (day * 7) % 29):
             collector.add_prompt(sid, (date + timedelta(minutes=prompt * 17)).isoformat())
         collector.add_usage(sid, ("gpt-5.3-codex", "claude-sonnet-5", "gemini-4-neon")[day % 3],
@@ -426,7 +399,6 @@ def main(argv=None):
     parser.add_argument("--demo", action="store_true", help="Use synthetic data; never read history")
     parser.add_argument("--no-open", action="store_true", help="Do not launch a browser")
     parser.add_argument("--force", action="store_true", help="Replace an existing output")
-    parser.add_argument("--include-project-names", action="store_true", help="Opt in to project basenames in the story, never the share card")
     parser.add_argument("--utc", action="store_true", help="Use UTC instead of this machine's local timezone")
     args = parser.parse_args(argv)
     if args.period and args.year:
@@ -439,7 +411,7 @@ def main(argv=None):
     # None asks astimezone to apply the OS timezone rules at each event's date (including DST).
     zone = timezone.utc if args.utc else None
     try:
-        stats = demo(year) if args.demo else collect(args.home, year, zone, args.include_project_names)
+        stats = demo(year) if args.demo else collect(args.home, year, zone)
         stats["timezone"] = "UTC" if args.utc or args.demo else "Local time (including daylight saving)"
         if args.json:
             print(json.dumps(stats, ensure_ascii=True, indent=2))

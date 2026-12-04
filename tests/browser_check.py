@@ -35,16 +35,18 @@ with tempfile.TemporaryDirectory() as temporary:
         page.goto(story.resolve().as_uri())
         page.get_by_role("heading", name="You built. Let's rewind.").wait_for()
         assert page.locator(".slide:visible").count() == 1
+        assert page.locator(".slide").count() == 11
+        assert page.get_by_role("button", name="Your project rotation", exact=True).count() == 0
         if args.artifacts:
             page.screenshot(path=str(directory / "preview.png"), full_page=True)
         page.get_by_role("button", name="Unwrap my year").click()
-        assert page.locator("#page-number").inner_text() == "02 / 12"
+        assert page.locator("#page-number").inner_text() == "02 / 11"
         page.keyboard.press("ArrowRight")
         assert page.locator("#calendar .day").count() == 365
         page.get_by_role("button", name="Your model lineup", exact=True).click()
         assert page.locator("#top-model").inner_text() != "Not recorded"
         page.keyboard.press("End")
-        assert page.locator("#page-number").inner_text() == "12 / 12"
+        assert page.locator("#page-number").inner_text() == "11 / 11"
         assert page.get_by_role("button", name="Next chapter").is_disabled()
         page.get_by_role("button", name="Lilac card").click()
         assert page.get_by_role("button", name="Lilac card").get_attribute("aria-pressed") == "true"
@@ -64,10 +66,10 @@ with tempfile.TemporaryDirectory() as temporary:
         touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 300, "y": 350}]})
         touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 100, "y": 350}]})
         touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-        assert page.locator("#page-number").inner_text() == "02 / 12"
+        assert page.locator("#page-number").inner_text() == "02 / 11"
         for width in (375, 768, 1440):
             page.set_viewport_size({"width": width, "height": 900})
-            for index in range(12):
+            for index in range(11):
                 page.locator("#progress button").nth(index).click()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, index)
                 assert page.locator(".slide:visible").count() == 1
@@ -77,6 +79,8 @@ with tempfile.TemporaryDirectory() as temporary:
         assert not network, network
         payload = json.loads(page.locator("#wrapped-data").text_content())
         assert payload["demo"] and "content" not in payload and "cwd" not in payload
+        assert "projects" not in payload and "project_count" not in payload
+        assert "project_names" not in payload["coverage"]
         empty_home = Path(temporary) / "empty-home"
         (empty_home / "session-state").mkdir(parents=True)
         empty_story = Path(temporary) / "empty.html"
@@ -92,4 +96,4 @@ with tempfile.TemporaryDirectory() as temporary:
         assert not errors, errors
         assert not network, network
         browser.close()
-    print("PASS: 12 chapters; desktop/tablet/mobile; keyboard; reduced motion; demo/empty PNG export; unknown metrics; no page errors or network requests.")
+    print("PASS: 11 chapters; no project chapter or data; desktop/tablet/mobile; keyboard; reduced motion; demo/empty PNG export; unknown metrics; no page errors or network requests.")
