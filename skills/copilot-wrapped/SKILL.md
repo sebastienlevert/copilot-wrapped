@@ -24,6 +24,9 @@ dependency installation, prompt analysis, or AI calls are needed by the generato
 Use `--demo` for a synthetic preview without touching history. Use `--json` only
 when aggregate numbers are needed; never read raw transcripts to enrich a story.
 An existing output is preserved: select another name, or ask before `--force`.
+Token figures are excluded by default from the story, share card and JSON.
+Pass `--include-tokens` only when the user explicitly requests them. Neither a
+demo nor a JSON request is consent to include token figures.
 
 The story is entirely offline, including fonts and charts. Projects are not
 collected or reported. Raw prompts, summaries, paths, skill names and custom

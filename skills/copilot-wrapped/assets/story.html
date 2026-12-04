@@ -51,7 +51,7 @@ main{min-height:0;position:relative;overflow:hidden}.slide{position:absolute;ins
     <section class="slide" data-title="Your model lineup" hidden>
       <div class="layout"><div><p class="eyebrow">05 / Your co-stars</p><h2>Every build<br>has <em>a lineup.</em></h2><p class="subtitle">Different models. Different moments.<br>One human steering the whole thing.</p><p class="callout">Ranked by <strong>recorded usage calls</strong>, not guesses from your selected model. Unknown custom names stay private.</p></div><div class="panel"><p class="panel-title">Most called model</p><p class="model-top" id="top-model"></p><div id="models"></div></div></div>
     </section>
-    <section class="slide" data-title="The context behind the code" hidden>
+    <section class="slide" data-title="The context behind the code" data-token-chapter hidden>
       <div class="layout"><div><p class="eyebrow">06 / Context is everything</p><h2>Big ideas.<br><em>Big context.</em></h2><div class="big" id="token-total"></div><p class="metric-label">recorded input + output tokens</p><p class="subtitle" id="token-note"></p></div><div class="panel"><p class="panel-title">Inside the token stream</p><div class="mini-grid"><div><p class="mini-number" id="input-tokens"></p><p class="micro">input tokens</p></div><div><p class="mini-number" id="output-tokens"></p><p class="micro">output tokens</p></div></div><div class="token-split" aria-hidden="true"><div id="input-split"></div><div id="output-split"></div></div><div class="token-note"><span><i class="key"></i>Input</span><span><i class="key blue"></i>Output</span></div><p class="callout">Input is context sent to models. Output is what they generated. These are <strong>usage totals</strong>, not unique words, an invoice, or money saved.</p></div></div>
     </section>
     <section class="slide" data-title="Your agentic toolkit" hidden>
@@ -116,12 +116,17 @@ const maxHour=Math.max(...data.hours,1);
 data.hours.forEach((count,hour)=>{const b=document.createElement("div");b.className="bar"+(hour===peak?" peak":"");b.style.height=(100*count/maxHour)+"%";b.title=String(hour).padStart(2,"0")+":00 - "+fmt(count)+" prompts";$("hour-bars").append(b);});
 put("top-model",data.models.length?data.models[0][0]:"Not recorded");
 ranks("models",data.models.map(row=>[row[0],row[1]]),4);
-const input=data.tokens.input,output=data.tokens.output,total=input+output;
-const usageKnown=data.coverage.usage_calls>0;
-put("token-total",usageKnown?short(total):"Unknown");
-put("input-tokens",usageKnown?short(input):"--");put("output-tokens",usageKnown?short(output):"--");
-put("token-note",usageKnown?"Context sent. Responses generated. The back-and-forth behind your builds.":"This history has no supported per-call usage records. Missing tokens are unknown, not zero.");
-$("input-split").style.width=(100*input/Math.max(total,1))+"%";$("output-split").style.width=(100*output/Math.max(total,1))+"%";
+const includeTokens=data.include_tokens===true;
+const input=data.tokens?data.tokens.input:0,output=data.tokens?data.tokens.output:0,total=input+output;
+const usageKnown=includeTokens&&!!data.tokens&&data.coverage.usage_calls>0;
+if(includeTokens){
+  put("token-total",usageKnown?short(total):"Unknown");
+  put("input-tokens",usageKnown?short(input):"--");put("output-tokens",usageKnown?short(output):"--");
+  put("token-note",usageKnown?"Context sent. Responses generated. The back-and-forth behind your builds.":"This history has no supported per-call usage records. Missing tokens are unknown, not zero.");
+  $("input-split").style.width=(100*input/Math.max(total,1))+"%";$("output-split").style.width=(100*output/Math.max(total,1))+"%";
+}else{
+  document.querySelector("[data-token-chapter]").remove();
+}
 put("tool-calls",fmt(data.tool_calls));put("skill-count",fmt(data.skills));put("agent-count",fmt(data.agents));ranks("tools",data.tools,6);
 put("persona-line",data.persona.line);put("persona-reason","The pattern: "+data.persona.reason);put("persona-name",data.persona.name);
 const slides=[...document.querySelectorAll(".slide")],chapters=[];
@@ -141,7 +146,10 @@ function fitSlides(){
   stage.style.setProperty("--story-scale",String(Math.max(0,scale)));
 }
 let current=0;
-slides.forEach((slide,index)=>{const b=document.createElement("button");b.setAttribute("aria-label",slide.dataset.title);b.addEventListener("click",()=>show(index));$("progress").append(b);chapters.push(b);});
+slides.forEach((slide,index)=>{
+  if(index){const label=slide.querySelector(".eyebrow");label.textContent=label.textContent.replace(/^\d+\s*\/\s*/,String(index).padStart(2,"0")+" / ");}
+  const b=document.createElement("button");b.setAttribute("aria-label",slide.dataset.title);b.addEventListener("click",()=>show(index));$("progress").append(b);chapters.push(b);
+});
 function show(index){
   current=Math.max(0,Math.min(slides.length-1,index));
   slides.forEach((s,i)=>s.hidden=i!==current);
@@ -169,7 +177,8 @@ function drawCard(){
   ctx.fillStyle="#f4f7f3";ctx.font="bold 25px sans-serif";ctx.fillText("copilot-wrapped",130,102);
   ctx.fillStyle="#9cacae";ctx.font="20px monospace";ctx.fillText(data.period+(data.demo?" / DEMO":""),68,180);
   ctx.fillStyle="#f4f7f3";ctx.font="bold 112px sans-serif";ctx.fillText("I built.",60,320);ctx.fillStyle=accent;ctx.fillText("Here's the",60,440);ctx.fillText("rewind.",60,560);
-  const metrics=[[short(data.prompts),"PROMPTS"],[fmt(data.active_days),"ACTIVE DAYS"],[usageKnown?short(total):"UNKNOWN","TOKENS"],[fmt(data.streak)+" days","BEST STREAK"]];
+  const thirdMetric=includeTokens?[usageKnown?short(total):"UNKNOWN","TOKENS"]:[fmt(data.sessions),"SESSIONS"];
+  const metrics=[[short(data.prompts),"PROMPTS"],[fmt(data.active_days),"ACTIVE DAYS"],thirdMetric,[fmt(data.streak)+" days","BEST STREAK"]];
   metrics.forEach(([value,label],i)=>{const x=i%2?565:68,y=i<2?715:880;ctx.fillStyle="#f4f7f3";ctx.font="bold 67px sans-serif";ctx.fillText(value,x,y);ctx.fillStyle="#9cacae";ctx.font="18px monospace";ctx.fillText(label,x,y+40);});
   ctx.fillStyle=accent;ctx.fillRect(68,992,944,2);ctx.font="18px monospace";ctx.fillText("MY CODING ARCHETYPE",68,1040);
   ctx.fillStyle="#f4f7f3";ctx.font="bold 56px sans-serif";ctx.fillText(data.persona.name,68,1120);

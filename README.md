@@ -34,6 +34,7 @@ python skills/copilot-wrapped/scripts/wrapped.py
 python skills/copilot-wrapped/scripts/wrapped.py 2025
 python skills/copilot-wrapped/scripts/wrapped.py all
 python skills/copilot-wrapped/scripts/wrapped.py --json
+python skills/copilot-wrapped/scripts/wrapped.py --include-tokens
 ```
 
 Each run saves one self-contained HTML file in your current directory and opens
@@ -66,7 +67,8 @@ also needs its bundled script and template.
 
 ## Unwrap it
 
-Ten chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
+Nine chapters by default. Opt into a tenth with `--include-tokens`.
+Arrow keys, chapter buttons, or swipe. No timer to race.
 
 | Chapter | The reveal |
 |---|---|
@@ -75,12 +77,12 @@ Ten chapters. Arrow keys, chapter buttons, or swipe. No timer to race.
 | A good habit | Your longest consecutive-day streak |
 | Your clock | Prompt activity by hour, with local daylight-saving rules |
 | Your co-stars | Models ranked by recorded usage calls |
-| Context | Recorded input and output tokens, when known |
+| Context (opt-in) | Recorded input and output tokens, when explicitly requested |
 | The toolkit | Tools by category, skill invocations, and subagent starts |
 | The reveal | Your coding archetype, with its exact selection rule |
 | The share card | A 1080 x 1350 PNG in lime, lilac, or ice, plus a caption |
 
-The opening chapter makes ten. The generated page works offline, including
+The count includes the opening chapter. The generated page works offline, including
 fonts, charts, and PNG export. Every chapter fits the viewport and keeps navigation
 in place. It supports small screens, reduced-motion preferences, keyboard
 navigation, and printing.
@@ -93,6 +95,7 @@ navigation, and printing.
 | `all`, `--year all` | All retained history; calendar visual shows the last 366 days |
 | `--demo` | Deterministic fictional history; never reads your Copilot home |
 | `--json` | Aggregate-only JSON to stdout instead of HTML |
+| `--include-tokens` | Opt into token figures in the story, share card, and JSON |
 | `--home PATH` | Copilot home; otherwise `COPILOT_HOME`, then `~/.copilot` |
 | `--output FILE` | HTML destination; parent directory must already exist |
 | `--no-open` | Save without launching a browser |
@@ -100,6 +103,10 @@ navigation, and printing.
 | `--force` | Replace existing output, never a history file |
 
 Default period: this calendar year, or the previous year in January.
+Token figures are off by default. Without `--include-tokens`, neither the
+embedded HTML data nor JSON contains token amounts, including per-model amounts.
+The default share card shows sessions instead. There is no browser toggle that
+reveals hidden amounts; regenerate with the flag only if you want to share them.
 
 ## The math, without the mythology
 

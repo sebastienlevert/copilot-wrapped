@@ -355,9 +355,18 @@ def demo(year):
     return result
 
 
-def render(stats):
+def report_data(stats, include_tokens=False):
+    result = dict(stats)
+    result["include_tokens"] = include_tokens
+    if not include_tokens:
+        result.pop("tokens", None)
+        result["models"] = [row[:2] for row in stats["models"]]
+    return result
+
+
+def render(stats, include_tokens=False):
     template = (ROOT / "assets" / "story.html").read_text(encoding="utf-8")
-    payload = json.dumps(stats, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    payload = json.dumps(report_data(stats, include_tokens), ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return template.replace("__WRAPPED_DATA__", payload)
 
 
@@ -396,6 +405,7 @@ def main(argv=None):
     parser.add_argument("--home", type=Path, default=Path(os.environ.get("COPILOT_HOME", Path.home() / ".copilot")))
     parser.add_argument("--output", "-o", type=Path, help="HTML destination (parent directory must exist)")
     parser.add_argument("--json", action="store_true", help="Print aggregate-only JSON, not HTML")
+    parser.add_argument("--include-tokens", action="store_true", help="Opt in to token figures in the story, share card, and JSON")
     parser.add_argument("--demo", action="store_true", help="Use synthetic data; never read history")
     parser.add_argument("--no-open", action="store_true", help="Do not launch a browser")
     parser.add_argument("--force", action="store_true", help="Replace an existing output")
@@ -414,11 +424,11 @@ def main(argv=None):
         stats = demo(year) if args.demo else collect(args.home, year, zone)
         stats["timezone"] = "UTC" if args.utc or args.demo else "Local time (including daylight saving)"
         if args.json:
-            print(json.dumps(stats, ensure_ascii=True, indent=2))
+            print(json.dumps(report_data(stats, args.include_tokens), ensure_ascii=True, indent=2))
             return 0
         output = args.output or Path.cwd() / ("copilot-wrapped-%s%s.html" % (
             period, "-demo" if args.demo else ""))
-        path = write_report(output, render(stats), args.force, args.home.resolve())
+        path = write_report(output, render(stats, args.include_tokens), args.force, args.home.resolve())
         print("Copilot Wrapped%s | %s prompts | %s sessions | %s active days" % (
             " [DEMO]" if stats["demo"] else "", format(stats["prompts"], ","), stats["sessions"], stats["active_days"]))
         print("You are %s. Story: %s" % (stats["persona"]["name"], path))

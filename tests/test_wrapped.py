@@ -182,7 +182,21 @@ class HistoryTests(unittest.TestCase):
         rendered = wrapped.render(stats)
         self.assertNotIn("</script><script>alert", rendered)
         payload = rendered.split('<script id="wrapped-data" type="application/json">')[1].split("</script>")[0]
-        self.assertEqual(json.loads(payload), stats)
+        self.assertEqual(json.loads(payload)["persona"]["line"], stats["persona"]["line"])
+
+    def test_default_report_redacts_token_figures_without_mutating_stats(self):
+        stats = wrapped.demo(2026)
+        original = json.loads(json.dumps(stats))
+        rendered = wrapped.render(stats)
+        payload = json.loads(rendered.split('<script id="wrapped-data" type="application/json">')[1].split("</script>")[0])
+        self.assertFalse(payload["include_tokens"])
+        self.assertNotIn("tokens", payload)
+        self.assertTrue(all(len(row) == 2 for row in payload["models"]))
+        self.assertEqual(payload["prompts"], stats["prompts"])
+        self.assertEqual(stats, original)
+        opted_in = wrapped.report_data(stats, include_tokens=True)
+        self.assertEqual(opted_in["tokens"], stats["tokens"])
+        self.assertEqual(opted_in["models"], stats["models"])
 
     def test_corrupt_database_can_fall_back_to_logs(self):
         (self.home / "session-store.db").write_bytes(b"not sqlite")
@@ -223,6 +237,18 @@ class CLITests(unittest.TestCase):
         self.assertTrue(stats["demo"])
         self.assertGreater(stats["prompts"], 0)
         self.assertEqual(stats["persona"]["name"], "The Conductor")
+        self.assertFalse(stats["include_tokens"])
+        self.assertNotIn("tokens", stats)
+        self.assertTrue(all(len(row) == 2 for row in stats["models"]))
+
+    def test_cli_token_opt_in_includes_usage_figures(self):
+        result = subprocess.run([sys.executable, str(SCRIPT), "--demo", "--json", "--include-tokens",
+                                 "--year", "2026"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        stats = json.loads(result.stdout)
+        self.assertTrue(stats["include_tokens"])
+        self.assertGreater(stats["tokens"]["input"], 0)
+        self.assertTrue(all(len(row) == 3 for row in stats["models"]))
 
     def test_cli_writes_html_preserves_existing_and_force_replaces(self):
         with tempfile.TemporaryDirectory() as folder:
