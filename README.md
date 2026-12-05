@@ -132,10 +132,19 @@ link creation or require a handle, account, hosted assets or network. Their
 navigation, themes, printing and PNG export work with networking disabled.
 
 The link contains an allowlisted aggregate summary: your handle, year, activity
-totals, hourly activity, top tools/models and archetype. Exact dates, prompts,
-paths, session IDs, internal metadata and project/skill names stay out. Public
-summaries use an active-day constellation rather than pretending to include the
-local dated calendar. Shared figures are self-reported, not authenticated.
+totals, hourly activity, top tools/models and archetype. Prompts, paths, session
+IDs, internal metadata and project/skill names stay out. By default, exact dates
+stay out too: summaries use an active-day constellation.
+
+Check **Include daily intensity calendar** to share the real 365/366-day calendar
+with inactive days and four relative intensity bands. This reveals activity
+dates, but never encodes exact daily prompt counts. Tooltips show dates and
+intensity labels, not counts. Bands are relative to the busiest day in the
+displayed window; all-time reports show the last 366 calendar days through the
+latest prompt while their totals still cover all history. Older links keep their
+date-free constellation; missing dates are never invented. Calendar sharing
+is unchecked by default and independent of token sharing. Shared figures are
+self-reported, not authenticated.
 
 Token figures are excluded from links by default **even if your local report
 includes them**. The share dialog offers a separate unchecked opt-in when those

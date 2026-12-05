@@ -2,9 +2,11 @@
 
 import argparse
 import base64
+from datetime import date, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -87,6 +89,7 @@ try:
         page.get_by_role("button", name="Share link", exact=True).click()
         page.locator("#share-dialog").wait_for(state="visible")
         assert page.locator("#share-token-option").is_hidden()
+        assert not page.locator("#share-calendar").is_checked()
         page.locator("#share-handle").fill("@reader-one")
         page.get_by_role("button", name="Copy share link", exact=True).click()
         page.locator("#share-url").wait_for(state="visible")
@@ -95,7 +98,7 @@ try:
         assert len(shared_url) < 2100 and urlsplit(shared_url).query == ""
         summary = page.evaluate("async url => WrappedShare.decode(new URL(url).hash)", shared_url)
         assert summary["handle"] == "reader-one" and "tokens" not in summary
-        assert not ({"days", "coverage", "paths", "session_id"} & set(summary))
+        assert not ({"calendar", "days", "coverage", "paths", "session_id"} & set(summary))
         assert page.evaluate("window.storageWrites") == []
         page.goto(base + "#" + urlsplit(shared_url).fragment)
         page.locator("#report-owner").wait_for(state="visible")
@@ -108,8 +111,96 @@ try:
         page.reload()
         page.locator("#report-owner").wait_for(state="visible")
         assert page.locator("#report-owner").inner_text() == "@reader-one"
+        page.keyboard.press("End")
+        page.get_by_role("button", name="Share link", exact=True).click()
+        assert page.locator("#share-calendar-option").is_hidden()
+        page.get_by_role("button", name="Close sharing dialog").click()
+
+        # Calendar dates and bands require their own explicit sharing choice.
+        fixture = json.loads((ROOT / "docs/demo.html").read_text(encoding="utf-8").split(
+            '<script id="wrapped-data" type="application/json">')[1].split("</script>")[0])
+        page.goto(base + "#demo")
+        page.keyboard.press("End")
+        page.get_by_role("button", name="Share link", exact=True).click()
+        assert page.locator("#share-calendar-option").is_visible()
+        assert not page.locator("#share-calendar").is_checked()
+        page.locator("#share-handle").fill("calendar-owner")
+        page.locator("#share-calendar").check()
+        page.get_by_role("button", name="Copy share link", exact=True).click()
+        page.locator("#share-url").wait_for(state="visible")
+        calendar_url = page.locator("#share-url").input_value()
+        banded = page.evaluate("async url => WrappedShare.decode(new URL(url).hash)", calendar_url)
+        assert "tokens" not in banded and set(banded["calendar"]) == {"start", "levels"}
+        expected = []
+        peak = max(fixture["days"].values())
+        for offset in range(365):
+            count = fixture["days"].get((date(2026, 1, 1) + timedelta(days=offset)).isoformat(), 0)
+            expected.append(str(math.ceil(4 * math.sqrt(count / peak))) if count else "0")
+        assert banded["calendar"] == {"start": "2026-01-01", "levels": "".join(expected)}
+        page.goto(base + "#" + urlsplit(calendar_url).fragment)
+        page.wait_for_function("() => currentStory?.data.shared_summary && currentStory.data.calendar && currentStory.data.handle === 'calendar-owner'")
+        page.get_by_role("button", name="Your year, one day at a time", exact=True).click()
+        assert page.locator("#calendar-title").text_content() == "Your prompt intensity calendar"
+        assert page.locator("#calendar .day").count() == 365
+        assert page.locator("#calendar .day").evaluate_all("dots => dots.map(dot => dot.dataset.intensity).join('')") == banded["calendar"]["levels"]
+        assert page.locator("#calendar .day").last.get_attribute("title") == "2026-12-31: No recorded prompts"
+        assert page.locator("#calendar-legend").is_visible()
+        assert "Exact daily counts stay local" in page.locator("#calendar-note").inner_text()
+        assert page.evaluate("currentStory.data.days") == {}
+        assert "prompts." not in page.locator("#busiest-day").inner_text()
         if args.artifacts:
             page.screenshot(path=str(args.artifacts / "shared-preview.png"), full_page=True, animations="disabled")
+        page.keyboard.press("End")
+        page.get_by_role("button", name="Share link", exact=True).click()
+        assert not page.locator("#share-calendar").is_checked()
+        page.locator("#share-calendar").check()
+        page.get_by_role("button", name="Copy share link", exact=True).click()
+        page.locator("#share-url").wait_for(state="visible")
+        reshared = page.evaluate("async url => WrappedShare.decode(new URL(url).hash)", page.locator("#share-url").input_value())
+        assert reshared["calendar"] == banded["calendar"]
+        page.get_by_role("button", name="Close sharing dialog").click()
+        page.reload()
+        page.get_by_role("button", name="Your year, one day at a time", exact=True).click()
+        assert page.locator("#calendar .day").count() == 365
+
+        # Leap years, a bounded all-time window, and an empty year stay truthful.
+        for year in ("2024", "All time", "2025"):
+            sample = dict(fixture)
+            start = date(2025, 3, 1) if year == "All time" else date(int(year), 1, 1)
+            length = 365 if year == "2025" else 366
+            days = {(start + timedelta(days=i)).isoformat(): (0, 1, 9, 36, 100)[(i + 1) % 5]
+                    for i in range(length)} if year != "2025" else {}
+            if year == "All time":
+                days["2024-02-29"] = 10000
+            prompts = sum(days.values())
+            sample.update(period=year, days=days, prompts=prompts, active_days=sum(n > 0 for n in days.values()),
+                          streak=0, hours=[prompts] + [0] * 23,
+                          coverage={"last_prompt": max(k for k, n in days.items() if n) if prompts else None})
+            fragment = page.evaluate("""async stats => WrappedShare.encode(WrappedShare.fromStats(stats,"a".repeat(39),false,true))""", sample)
+            assert len(fragment) < 2100
+            decoded = page.evaluate("fragment => WrappedShare.decode(fragment)", fragment)
+            assert decoded["calendar"]["start"] == start.isoformat()
+            assert len(decoded["calendar"]["levels"]) == length
+            assert set(decoded["calendar"]["levels"]) == ({"0"} if not prompts else set("01234"))
+            page.goto(base + "#" + fragment)
+            page.wait_for_function("year => currentStory?.data.shared_summary && currentStory.data.period === year", arg=year)
+            page.get_by_role("button", name="Your year, one day at a time", exact=True).click()
+            assert page.locator("#calendar .day").count() == length
+            assert page.locator("#calendar .day").evaluate_all("dots => new Set(dots.map(dot => getComputedStyle(dot).backgroundColor)).size") == len(set(decoded["calendar"]["levels"]))
+            if year == "2024":
+                assert page.locator('#calendar .day[title^="2024-02-29:"]').count() == 1
+            if year == "All time":
+                assert "Last 366" in page.locator("#calendar-note").inner_text()
+                assert page.locator('#calendar .day[title^="2024-02-29:"]').count() == 0
+            for width, height in ((1366, 768), (375, 667)):
+                page.set_viewport_size({"width": width, "height": height})
+                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                assert page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1")
+                assert page.locator(".slide:not([hidden]) .layout").evaluate("""layout => {
+                    const content=layout.getBoundingClientRect(),stage=document.querySelector("main").getBoundingClientRect();
+                    return content.top>=stage.top-1 && content.bottom<=stage.bottom+1 && content.left>=stage.left-1 && content.right<=stage.right+1;
+                }""")
+        page.set_viewport_size({"width": 1440, "height": 1000})
         page.get_by_role("link", name="copilot-wrapped", exact=True).click()
         page.locator("#landing").wait_for(state="visible")
         page.locator("#demo-handle").fill("second-user")
@@ -131,6 +222,7 @@ try:
         page.get_by_role("button", name="Share link", exact=True).click()
         assert page.locator("#share-token-option").is_visible()
         assert not page.locator("#share-tokens").is_checked()
+        assert page.locator("#share-calendar-option").is_hidden()
         page.get_by_role("button", name="Copy share link", exact=True).click()
         page.locator("#share-url").wait_for(state="visible")
         public_default = page.locator("#share-url").input_value()
@@ -150,6 +242,22 @@ try:
             raw = json.dumps(forged).encode("utf-8")
             encoded = base64.urlsafe_b64encode(zlib.compress(raw)).decode().rstrip("=")
             invalid.append("#v=1&data=" + encoded)
+        for calendar in (
+                None,
+                {"start": "2026-02-30", "levels": "0" * 365},
+                {"start": "2025-01-01", "levels": banded["calendar"]["levels"]},
+                {"start": "2026-01-01", "levels": "5" * 365},
+                {"start": "2026-01-01", "levels": banded["calendar"]["levels"] + "0"},
+                {"start": "2026-01-01", "levels": "0" * 367},
+                {"start": "2026-01-01", "levels": "0" * 365},
+                {**banded["calendar"], "counts": [1] * 365}):
+            forged = {**banded, "calendar": calendar}
+            encoded = base64.urlsafe_b64encode(zlib.compress(json.dumps(forged).encode())).decode().rstrip("=")
+            invalid.append("#v=1&data=" + encoded)
+        forged = {**banded, "year": "All time",
+                  "calendar": {"start": "2026-02-30", "levels": banded["calendar"]["levels"] + "0"}}
+        encoded = base64.urlsafe_b64encode(zlib.compress(json.dumps(forged).encode())).decode().rstrip("=")
+        invalid.append("#v=1&data=" + encoded)
         invalid.append("#" + page.evaluate("""async () => {
             const raw=new TextEncoder().encode(" ".repeat(100000));
             const bytes=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
@@ -182,15 +290,20 @@ try:
         page.keyboard.press("End")
         page.get_by_role("button", name="Share link", exact=True).click()
         assert page.locator("#share-handle").input_value() == ""
+        assert not page.locator("#share-calendar").is_checked()
         page.locator("#share-handle").fill("file-owner")
+        page.locator("#share-calendar").check()
         page.get_by_role("button", name="Copy share link", exact=True).click()
         page.locator("#share-url").wait_for(state="visible")
         local_link = page.locator("#share-url").input_value()
         assert urlsplit(local_link).netloc == "sebastienlevert.github.io"
         page.goto(base + "#" + urlsplit(local_link).fragment)
+        page.wait_for_function("() => currentStory?.data.shared_summary && currentStory.data.calendar && currentStory.data.handle === 'file-owner'")
         page.locator("#report-owner").wait_for(state="visible")
         assert page.locator("#report-owner").inner_text() == "@file-owner"
         assert page.locator(".slide").count() == 9
+        page.get_by_role("button", name="Your year, one day at a time", exact=True).click()
+        assert page.locator("#calendar .day").count() == 365
         assert page.evaluate("window.storageWrites") == []
         assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
         assert page.evaluate("({}).polluted === undefined")
@@ -200,7 +313,7 @@ try:
         assert set(requests) == {"/"}, requests
         assert not errors, errors
         browser.close()
-    print("PASS: stateless HTTP landing/demo/share/reload, explicit token consent, bounded codec/errors, no storage/cookies or report data in requests.")
+    print("PASS: stateless HTTP sharing, optional dated intensity bands, legacy links, leap/all-time/empty calendars, independent token consent, bounded codec/errors, no storage/cookies or report data in requests.")
 finally:
     server.shutdown()
     server.server_close()

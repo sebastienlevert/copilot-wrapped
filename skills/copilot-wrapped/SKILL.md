@@ -44,6 +44,10 @@ call an encoded public link private. Do not ask again when their mode is clear.
    choose whether to copy/share it; never publish their personal URL yourself.
    Link creation uses memory and the URL fragment only, not a server or browser
    storage. A separate unchecked option controls token figures when available.
+   Another unchecked option, **Include daily intensity calendar**, shares activity
+   dates and four relative intensity bands, never exact daily prompt counts.
+   Without it, the shared page keeps a date-free active-day constellation.
+   Calendar sharing and token sharing are independent; let the user choose.
 
 Use `--demo` for a synthetic preview without touching history. Use `--json` only
 when aggregate numbers are needed; never read raw transcripts to enrich a story.
