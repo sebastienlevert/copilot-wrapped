@@ -85,13 +85,15 @@ dialog{width:min(520px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflo
     <form class="handle-form" id="demo-form" autocomplete="off"><label for="demo-handle">What's your GitHub handle?</label><input id="demo-handle" type="text" maxlength="40" placeholder="@your-handle" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="primary" type="submit">Try my demo &rarr;</button></form>
     <p class="status" id="demo-error" role="status"></p><p class="share-disclosure">The preview uses fictional data. Your handle personalizes it; nothing is fetched or saved.</p>
   </section>
-  <section class="landing-grid"><article class="panel"><h2>Run it locally.</h2><p>Your real recap comes from retained Copilot CLI history on your own computer. No account connection or upload.</p></article><article class="panel"><h2>Make it yours.</h2><p>Meet your model lineup, your coding rhythm and your agentic personality. Token figures stay opt-in.</p></article><article class="panel"><h2>Pass it on.</h2><p>Copy a public link or save a share card. The link carries only your chosen summary, not your sessions.</p></article></section>
+  <section class="landing-grid"><article class="panel"><h2>Run it locally.</h2><p>Your real recap comes from retained Copilot CLI history on your own computer. No account connection or upload.</p></article><article class="panel"><h2>Make it yours.</h2><p>Meet your model lineup, your coding rhythm and your agentic personality. Token figures stay opt-in.</p></article><article class="panel"><h2>Pass it on.</h2><p>Ask the skill to share and get your online Wrapped link back in the conversation. Or save a share card. The link carries your chosen summary, not your sessions.</p></article></section>
   <section class="install" id="get-started"><p class="eyebrow">Make your real Wrapped</p><h2>One skill.<br><em>Your whole story.</em></h2><p>Install the plugin in Copilot CLI:</p><pre><code>copilot plugin install sebastienlevert/copilot-wrapped</code></pre><p>Then ask naturally: <strong>&ldquo;Give me my Copilot Wrapped&rdquo;</strong> for a private local page, or <strong>&ldquo;Make my Wrapped shareable with a public link&rdquo;</strong> to enable sharing. You can also run:</p><pre><code>/copilot-wrapped</code></pre><p>Prefer the generator? Local-only is the default. The HTML works offline, with no account, upload, hosted assets or sharing controls:</p><pre><code>python skills/copilot-wrapped/scripts/wrapped.py</code></pre><p>For optional public-link controls, explicitly choose:</p><pre><code>python skills/copilot-wrapped/scripts/wrapped.py --shareable</code></pre><p>Only then does <strong>Share link</strong> ask for a GitHub handle and let you choose a public summary. Generation itself never uploads anything. The app uses no cookies, browser storage, database or analytics. Anyone with a link you deliberately create can read its summary.</p></section>
   <footer class="landing-footer"><span>Built for humans who build with agents.</span><a href="https://github.com/sebastienlevert/copilot-wrapped" target="_blank" rel="noopener noreferrer">Source, setup and methodology &rarr;</a></footer>
 </div>
 <dialog id="share-dialog" aria-labelledby="share-title"><div class="dialog-heading"><h2 id="share-title">Make it yours.</h2><button class="close-dialog" id="close-share" type="button" aria-label="Close sharing dialog">&times;</button></div>
   <form class="share-form" id="share-form" autocomplete="off"><label for="share-handle">GitHub handle for this Wrapped</label><input id="share-handle" type="text" maxlength="40" placeholder="@your-handle" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-    <p class="share-disclosure">The link will contain your handle, year, activity totals, hourly activity, top tools/models and archetype. No prompts, paths or exact dates. Anyone with the link can read it. Nothing is uploaded or saved by this app.</p>
+    <p class="share-disclosure">The link will contain your handle, year, activity totals, hourly activity, top tools/models and archetype. No prompts or paths. Exact dates stay out unless you include the calendar below. Anyone with the link can read it. Nothing is uploaded or saved by this app.</p>
+    <label class="share-check" id="share-calendar-option"><input id="share-calendar" type="checkbox">Include daily intensity calendar</label>
+    <p class="share-disclosure" id="share-calendar-disclosure">Optional: reveal activity dates and relative intensity bands, never exact daily prompt counts.</p>
     <label class="share-check" id="share-token-option" hidden><input id="share-tokens" type="checkbox">Include token figures in this link</label>
     <button class="primary" type="submit">Copy share link</button><input id="share-url" type="url" aria-label="Shareable Wrapped URL" readonly hidden><p class="status" id="link-status" role="status"></p>
   </form>
@@ -114,6 +116,36 @@ const WrappedShare=(()=>{
   const fields=["v","year","handle","demo","prompts","sessions","activeDays","streak","toolCalls","skills","agents","hours","tools","models","persona","timezone"];
   const invalid=()=>new Error("This share link is invalid, too large, or from an unsupported version.");
   const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e15;
+  const day=86400000;
+  function date(value){
+    if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw invalid();
+    const time=Date.parse(value+"T00:00:00Z");
+    if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==value)throw invalid();
+    return time;
+  }
+  function calendar(value,year,activeDays){
+    if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).length!==2||!Object.hasOwn(value,"start")||!Object.hasOwn(value,"levels"))throw invalid();
+    const start=date(value.start);
+    if(typeof value.levels!=="string"||!/^[0-4]{365,366}$/.test(value.levels))throw invalid();
+    const active=[...value.levels].filter(level=>level!=="0").length;
+    if(year==="All time"){
+      if(value.levels.length!==366||active>activeDays)throw invalid();
+    }else if(value.start!==year+"-01-01"||value.levels.length!==(Date.UTC(Number(year)+1,0,1)-start)/day||active!==activeDays)throw invalid();
+    date(new Date(start+(value.levels.length-1)*day).toISOString().slice(0,10));
+    return {start:value.start,levels:value.levels};
+  }
+  function calendarFromStats(data){
+    if(data.shared_summary){
+      if(!data.calendar)throw new Error("Daily activity was not included in this shared report.");
+      return data.calendar;
+    }
+    if(data.period==="All time"&&!data.coverage.last_prompt)throw new Error("No recorded prompt dates are available to share.");
+    const end=data.period==="All time"?date(data.coverage.last_prompt):Date.UTC(Number(data.period)+1,0,1)-day;
+    const start=data.period==="All time"?end-365*day:date(data.period+"-01-01"),counts=[];
+    for(let time=start;time<=end;time+=day)counts.push(data.days[new Date(time).toISOString().slice(0,10)]||0);
+    const max=Math.max(...counts,1);
+    return {start:new Date(start).toISOString().slice(0,10),levels:counts.map(n=>n?Math.ceil(4*Math.sqrt(n/max)):0).join("")};
+  }
   function handle(value){
     if(typeof value!=="string")throw new Error("Enter your GitHub handle.");
     const name=value.trim().replace(/^@/,"");
@@ -131,7 +163,7 @@ const WrappedShare=(()=>{
   function validate(value){
     if(!value||typeof value!=="object"||Array.isArray(value))throw invalid();
     const keys=Object.keys(value);
-    if(fields.some(key=>!Object.hasOwn(value,key))||keys.some(key=>!fields.includes(key)&&key!=="tokens")||value.v!==1)throw invalid();
+    if(fields.some(key=>!Object.hasOwn(value,key))||keys.some(key=>!fields.includes(key)&&key!=="tokens"&&key!=="calendar")||value.v!==1)throw invalid();
     if(typeof value.year!=="string"||(value.year!=="All time"&&(!/^\d{4}$/.test(value.year)||Number(value.year)<1970)))throw invalid();
     if(typeof value.demo!=="boolean"||!["UTC","Local"].includes(value.timezone)||!Object.hasOwn(personas,value.persona))throw invalid();
     for(const key of ["prompts","sessions","activeDays","streak","toolCalls","skills","agents"])if(!count(value[key]))throw invalid();
@@ -144,6 +176,7 @@ const WrappedShare=(()=>{
       models:rows(value.models,4,name=>name==="Other model"||modelPattern.test(name)),
       persona:value.persona,timezone:value.timezone};
     if(result.tools.reduce((sum,row)=>sum+row[1],0)>result.toolCalls)throw invalid();
+    if(Object.hasOwn(value,"calendar"))result.calendar=calendar(value.calendar,value.year,value.activeDays);
     if(Object.hasOwn(value,"tokens")){
       const t=value.tokens;
       if(t!==null&&(!t||typeof t!=="object"||Array.isArray(t)||Object.keys(t).length!==2||!count(t.input)||!count(t.output)))throw invalid();
@@ -151,7 +184,7 @@ const WrappedShare=(()=>{
     }
     return result;
   }
-  function fromStats(data,name,includeTokens=false){
+  function fromStats(data,name,includeTokens=false,includeCalendar=false){
     if(data.local_only===true)throw new Error("This report is local-only. Regenerate with --shareable to create links.");
     const result={v:1,year:data.period,handle:handle(name),demo:data.demo===true,
       prompts:data.prompts,sessions:data.sessions,activeDays:data.active_days,streak:data.streak,
@@ -159,6 +192,7 @@ const WrappedShare=(()=>{
       tools:data.tools.slice(0,6).map(row=>row.slice(0,2)),
       models:data.models.slice(0,4).map(row=>row.slice(0,2)),persona:data.persona.name,
       timezone:data.timezone==="UTC"?"UTC":"Local"};
+    if(includeCalendar)result.calendar=calendarFromStats(data);
     if(includeTokens){
       if(data.include_tokens!==true)throw new Error("Token figures are not available in this report.");
       result.tokens=data.tokens&&data.coverage.usage_calls>0?{input:data.tokens.input,output:data.tokens.output}:null;
@@ -174,6 +208,7 @@ const WrappedShare=(()=>{
       timezone:s.timezone==="UTC"?"UTC":"Recorded local time",
       include_tokens:Object.hasOwn(s,"tokens"),coverage:{usage_calls:s.tokens?1:0,first_prompt:null,last_prompt:null,warnings:{}}};
     if(data.include_tokens)data.tokens=s.tokens;
+    if(s.calendar)data.calendar=s.calendar;
     return data;
   }
   async function encode(value){
@@ -251,7 +286,19 @@ put("average",data.sessions?(data.prompts/data.sessions).toFixed(1):"0");
 put("active-days",fmt(data.active_days));put("streak",fmt(data.streak));
 const dayEntries=Object.entries(data.days),biggest=dayEntries.slice().sort((a,b)=>b[1]-a[1])[0];
 put("busiest-day",biggest?biggest[0]+" was your biggest day. "+fmt(biggest[1])+" prompts. You had things to make.":"A blank calendar is a perfectly good place to start.");
-if(data.shared_summary){
+if(data.shared_summary&&data.calendar){
+  put("busiest-day","Your rhythm, one day at a time.");
+  put("calendar-title","Your prompt intensity calendar");
+  $("calendar").setAttribute("aria-label","Daily prompt intensity bands; exact daily counts not shared");
+  const start=Date.parse(data.calendar.start+"T00:00:00Z"),labels=["No recorded prompts","Low prompt activity","Moderate prompt activity","High prompt activity","Very high prompt activity"];
+  [...data.calendar.levels].forEach((value,i)=>{
+    const level=Number(value),dot=document.createElement("span");dot.className="day";
+    dot.dataset.intensity=value;dot.title=new Date(start+i*86400000).toISOString().slice(0,10)+": "+labels[level];
+    if(level)dot.style.background="rgba(197,255,118,"+(0.22+0.78*level/4)+")";
+    $("calendar").append(dot);
+  });
+  put("calendar-note",(data.period==="All time"?"Last 366 calendar days through your latest prompt. Totals cover all retained history. ":"")+"Brighter means a higher relative intensity band. Exact daily counts stay local.");
+}else if(data.shared_summary){
   put("busiest-day","You showed up for your ideas.");
   put("calendar-title","Your active-day constellation");
   $("calendar").setAttribute("aria-label","Recorded active days");
@@ -406,6 +453,8 @@ function openShare(){
   if(localOnly||!currentStory)return;
   $("share-form").reset();$("share-handle").value=currentStory.data.handle||"";
   $("share-token-option").hidden=currentStory.data.include_tokens!==true;
+  const data=currentStory.data,hasCalendar=!!data.calendar||(!data.shared_summary&&(data.period!=="All time"||!!data.coverage.last_prompt));
+  $("share-calendar-option").hidden=!hasCalendar;$("share-calendar-disclosure").hidden=!hasCalendar;
   $("share-url").value="";$("share-url").hidden=true;$("link-status").textContent="";
   $("share-dialog").showModal();$("share-handle").focus();
 }
@@ -416,7 +465,7 @@ $("share-form").addEventListener("submit",async event=>{
   const story=currentStory;if(!story)return;
   try{
     const name=WrappedShare.handle($("share-handle").value);
-    const summary=WrappedShare.fromStats(story.data,name,$("share-tokens").checked);
+    const summary=WrappedShare.fromStats(story.data,name,$("share-tokens").checked,$("share-calendar").checked);
     const fragment=await WrappedShare.encode(summary);
     if(story!==currentStory)return;
     story.personalize(name);

@@ -13,6 +13,36 @@ const WrappedShare=(()=>{
   const fields=["v","year","handle","demo","prompts","sessions","activeDays","streak","toolCalls","skills","agents","hours","tools","models","persona","timezone"];
   const invalid=()=>new Error("This share link is invalid, too large, or from an unsupported version.");
   const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e15;
+  const day=86400000;
+  function date(value){
+    if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw invalid();
+    const time=Date.parse(value+"T00:00:00Z");
+    if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==value)throw invalid();
+    return time;
+  }
+  function calendar(value,year,activeDays){
+    if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).length!==2||!Object.hasOwn(value,"start")||!Object.hasOwn(value,"levels"))throw invalid();
+    const start=date(value.start);
+    if(typeof value.levels!=="string"||!/^[0-4]{365,366}$/.test(value.levels))throw invalid();
+    const active=[...value.levels].filter(level=>level!=="0").length;
+    if(year==="All time"){
+      if(value.levels.length!==366||active>activeDays)throw invalid();
+    }else if(value.start!==year+"-01-01"||value.levels.length!==(Date.UTC(Number(year)+1,0,1)-start)/day||active!==activeDays)throw invalid();
+    date(new Date(start+(value.levels.length-1)*day).toISOString().slice(0,10));
+    return {start:value.start,levels:value.levels};
+  }
+  function calendarFromStats(data){
+    if(data.shared_summary){
+      if(!data.calendar)throw new Error("Daily activity was not included in this shared report.");
+      return data.calendar;
+    }
+    if(data.period==="All time"&&!data.coverage.last_prompt)throw new Error("No recorded prompt dates are available to share.");
+    const end=data.period==="All time"?date(data.coverage.last_prompt):Date.UTC(Number(data.period)+1,0,1)-day;
+    const start=data.period==="All time"?end-365*day:date(data.period+"-01-01"),counts=[];
+    for(let time=start;time<=end;time+=day)counts.push(data.days[new Date(time).toISOString().slice(0,10)]||0);
+    const max=Math.max(...counts,1);
+    return {start:new Date(start).toISOString().slice(0,10),levels:counts.map(n=>n?Math.ceil(4*Math.sqrt(n/max)):0).join("")};
+  }
   function handle(value){
     if(typeof value!=="string")throw new Error("Enter your GitHub handle.");
     const name=value.trim().replace(/^@/,"");
@@ -30,7 +60,7 @@ const WrappedShare=(()=>{
   function validate(value){
     if(!value||typeof value!=="object"||Array.isArray(value))throw invalid();
     const keys=Object.keys(value);
-    if(fields.some(key=>!Object.hasOwn(value,key))||keys.some(key=>!fields.includes(key)&&key!=="tokens")||value.v!==1)throw invalid();
+    if(fields.some(key=>!Object.hasOwn(value,key))||keys.some(key=>!fields.includes(key)&&key!=="tokens"&&key!=="calendar")||value.v!==1)throw invalid();
     if(typeof value.year!=="string"||(value.year!=="All time"&&(!/^\d{4}$/.test(value.year)||Number(value.year)<1970)))throw invalid();
     if(typeof value.demo!=="boolean"||!["UTC","Local"].includes(value.timezone)||!Object.hasOwn(personas,value.persona))throw invalid();
     for(const key of ["prompts","sessions","activeDays","streak","toolCalls","skills","agents"])if(!count(value[key]))throw invalid();
@@ -43,6 +73,7 @@ const WrappedShare=(()=>{
       models:rows(value.models,4,name=>name==="Other model"||modelPattern.test(name)),
       persona:value.persona,timezone:value.timezone};
     if(result.tools.reduce((sum,row)=>sum+row[1],0)>result.toolCalls)throw invalid();
+    if(Object.hasOwn(value,"calendar"))result.calendar=calendar(value.calendar,value.year,value.activeDays);
     if(Object.hasOwn(value,"tokens")){
       const t=value.tokens;
       if(t!==null&&(!t||typeof t!=="object"||Array.isArray(t)||Object.keys(t).length!==2||!count(t.input)||!count(t.output)))throw invalid();
@@ -50,7 +81,7 @@ const WrappedShare=(()=>{
     }
     return result;
   }
-  function fromStats(data,name,includeTokens=false){
+  function fromStats(data,name,includeTokens=false,includeCalendar=false){
     if(data.local_only===true)throw new Error("This report is local-only. Regenerate with --shareable to create links.");
     const result={v:1,year:data.period,handle:handle(name),demo:data.demo===true,
       prompts:data.prompts,sessions:data.sessions,activeDays:data.active_days,streak:data.streak,
@@ -58,6 +89,7 @@ const WrappedShare=(()=>{
       tools:data.tools.slice(0,6).map(row=>row.slice(0,2)),
       models:data.models.slice(0,4).map(row=>row.slice(0,2)),persona:data.persona.name,
       timezone:data.timezone==="UTC"?"UTC":"Local"};
+    if(includeCalendar)result.calendar=calendarFromStats(data);
     if(includeTokens){
       if(data.include_tokens!==true)throw new Error("Token figures are not available in this report.");
       result.tokens=data.tokens&&data.coverage.usage_calls>0?{input:data.tokens.input,output:data.tokens.output}:null;
@@ -73,6 +105,7 @@ const WrappedShare=(()=>{
       timezone:s.timezone==="UTC"?"UTC":"Recorded local time",
       include_tokens:Object.hasOwn(s,"tokens"),coverage:{usage_calls:s.tokens?1:0,first_prompt:null,last_prompt:null,warnings:{}}};
     if(data.include_tokens)data.tokens=s.tokens;
+    if(s.calendar)data.calendar=s.calendar;
     return data;
   }
   async function encode(value){
