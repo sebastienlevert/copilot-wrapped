@@ -304,6 +304,35 @@ try:
         assert page.locator(".slide").count() == 9
         page.get_by_role("button", name="Your year, one day at a time", exact=True).click()
         assert page.locator("#calendar .day").count() == 365
+        for period, include_calendar in (("2024", False), ("2024", True), ("all", True)):
+            cli_story = Path(temporary.name) / ("cli-%s-%s.html" % (period, include_calendar))
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "skills/copilot-wrapped/scripts/wrapped.py"),
+                 period, "--demo", "--shareable", "--handle", "@cli-owner", "--include-tokens",
+                 "--no-open", "--output", str(cli_story), *(["--share-calendar"] if include_calendar else [])],
+                capture_output=True, text=True, check=True)
+            cli_url = next(line.removeprefix("Share URL: ") for line in result.stdout.splitlines()
+                           if line.startswith("Share URL: "))
+            cli_stats = json.loads(cli_story.read_text(encoding="utf-8").split(
+                '<script id="wrapped-data" type="application/json">')[1].split("</script>")[0])
+            assert cli_stats["handle"] == "cli-owner" and cli_stats["include_tokens"]
+            decoded = page.evaluate("url => WrappedShare.decode(new URL(url).hash)", cli_url)
+            expected = page.evaluate(
+                "([stats,calendar]) => WrappedShare.fromStats(stats,'cli-owner',false,calendar)",
+                [cli_stats, include_calendar])
+            assert decoded == expected and "tokens" not in decoded
+            page.goto(base + "#" + urlsplit(cli_url).fragment)
+            page.wait_for_function(
+                "([year,calendar]) => currentStory?.data.handle === 'cli-owner' && currentStory.data.shared_summary && currentStory.data.period === year && !!currentStory.data.calendar === calendar",
+                arg=[decoded["year"], include_calendar])
+            assert page.locator(".slide").count() == 9
+            page.get_by_role("button", name="Your year, one day at a time", exact=True).click()
+            if include_calendar:
+                assert page.locator("#calendar .day").count() == 366
+                if period == "2024":
+                    assert page.locator('#calendar .day[title^="2024-02-29:"]').count() == 1
+            else:
+                assert "constellation" in page.locator("#calendar-title").inner_text().lower()
         assert page.evaluate("window.storageWrites") == []
         assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
         assert page.evaluate("({}).polluted === undefined")

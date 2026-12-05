@@ -2,10 +2,12 @@
 """Local, aggregate-only Copilot CLI year in review. Python 3.9+, stdlib only."""
 
 import argparse
+import base64
 from collections import Counter
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -13,6 +15,7 @@ import sqlite3
 import sys
 import tempfile
 import webbrowser
+import zlib
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -372,6 +375,51 @@ def report_data(stats, include_tokens=False, shareable=False):
     return result
 
 
+def github_handle(value):
+    name = value.strip()
+    if name.startswith("@"):
+        name = name[1:]
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9_-]{0,37}[A-Za-z0-9])?", name):
+        raise ValueError("Use a GitHub handle of 1-39 letters, numbers, hyphens or underscores.")
+    return name
+
+
+def share_url(stats, handle, include_calendar=False):
+    """Encode an allowlisted, token-free v1 summary for the browser viewer."""
+    summary = {
+        "v": 1, "year": stats["period"], "handle": github_handle(handle), "demo": stats["demo"],
+        "prompts": stats["prompts"], "sessions": stats["sessions"],
+        "activeDays": stats["active_days"], "streak": stats["streak"],
+        "toolCalls": stats["tool_calls"], "skills": stats["skills"], "agents": stats["agents"],
+        "hours": stats["hours"], "tools": [row[:2] for row in stats["tools"][:6]],
+        "models": [row[:2] for row in stats["models"][:4]], "persona": stats["persona"]["name"],
+        "timezone": "UTC" if stats["timezone"] == "UTC" else "Local",
+    }
+    if include_calendar:
+        if stats["period"] == "All time":
+            if not stats["coverage"]["last_prompt"]:
+                raise ValueError("No recorded prompt dates are available to share.")
+            end = datetime.fromisoformat(stats["coverage"]["last_prompt"]).date()
+            start = end - timedelta(days=365)
+        else:
+            year = int(stats["period"])
+            start, end = datetime(year, 1, 1).date(), datetime(year, 12, 31).date()
+        counts = [stats["days"].get((start + timedelta(days=i)).isoformat(), 0)
+                  for i in range((end - start).days + 1)]
+        peak = max(counts, default=1) or 1
+        summary["calendar"] = {
+            "start": start.isoformat(),
+            "levels": "".join(str(math.ceil(4 * math.sqrt(n / peak))) if n else "0" for n in counts),
+        }
+    raw = json.dumps(summary, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    if len(raw) > 16384:
+        raise ValueError("This summary is too large for a share link. Use the local report or PNG.")
+    encoded = base64.urlsafe_b64encode(zlib.compress(raw)).decode("ascii").rstrip("=")
+    if len(encoded) > 2048:
+        raise ValueError("This summary is too large for a share link. Use the local report or PNG.")
+    return "https://sebastienlevert.github.io/copilot-wrapped/#v=1&data=" + encoded
+
+
 def render(stats, include_tokens=False, shareable=False):
     template = (ROOT / "assets" / "story.html").read_text(encoding="utf-8")
     def embedded(value):
@@ -419,6 +467,8 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true", help="Print aggregate-only JSON, not HTML")
     parser.add_argument("--include-tokens", action="store_true", help="Opt in to token figures in the story, share card, and JSON")
     parser.add_argument("--shareable", action="store_true", help="Opt in to public-link controls; default output is local-only")
+    parser.add_argument("--handle", help="Report owner's GitHub handle; requires --shareable and prints a hosted URL without tokens")
+    parser.add_argument("--share-calendar", action="store_true", help="Include activity dates/intensity bands in the returned URL; requires --shareable --handle")
     parser.add_argument("--demo", action="store_true", help="Use synthetic data; never read history")
     parser.add_argument("--no-open", action="store_true", help="Do not launch a browser")
     parser.add_argument("--force", action="store_true", help="Replace an existing output")
@@ -426,6 +476,15 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.period and args.year:
         parser.error("Choose either a positional period or --year, not both.")
+    if args.handle is not None:
+        if not args.shareable:
+            parser.error("--handle requires --shareable.")
+        try:
+            args.handle = github_handle(args.handle)
+        except ValueError as error:
+            parser.error(str(error))
+    if args.share_calendar and (not args.shareable or args.handle is None):
+        parser.error("--share-calendar requires --shareable and --handle.")
     now = datetime.now().astimezone()
     period = args.period or args.year or str(now.year - (now.month == 1))
     if period != "all" and (not re.fullmatch(r"\d{4}", period) or not 1970 <= int(period) <= 9999):
@@ -436,8 +495,15 @@ def main(argv=None):
     try:
         stats = demo(year) if args.demo else collect(args.home, year, zone)
         stats["timezone"] = "UTC" if args.utc or args.demo else "Local time (including daylight saving)"
+        url = None
+        if args.handle is not None:
+            stats["handle"] = args.handle
+            url = share_url(stats, args.handle, args.share_calendar)
         if args.json:
-            print(json.dumps(report_data(stats, args.include_tokens, args.shareable), ensure_ascii=True, indent=2))
+            data = report_data(stats, args.include_tokens, args.shareable)
+            if url:
+                data["share_url"] = url
+            print(json.dumps(data, ensure_ascii=True, indent=2))
             return 0
         output = args.output or Path.cwd() / ("copilot-wrapped-%s%s.html" % (
             period, "-demo" if args.demo else ""))
@@ -445,6 +511,8 @@ def main(argv=None):
         print("Copilot Wrapped%s | %s prompts | %s sessions | %s active days" % (
             " [DEMO]" if stats["demo"] else "", format(stats["prompts"], ","), stats["sessions"], stats["active_days"]))
         print("You are %s. Story: %s" % (stats["persona"]["name"], path))
+        if url:
+            print("Share URL: " + url)
         if not args.no_open:
             try:
                 webbrowser.open(path.as_uri())

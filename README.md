@@ -31,6 +31,7 @@ python skills/copilot-wrapped/scripts/wrapped.py 2025
 python skills/copilot-wrapped/scripts/wrapped.py all
 python skills/copilot-wrapped/scripts/wrapped.py --json
 python skills/copilot-wrapped/scripts/wrapped.py --shareable
+python skills/copilot-wrapped/scripts/wrapped.py --shareable --handle your-handle
 python skills/copilot-wrapped/scripts/wrapped.py --include-tokens
 ```
 
@@ -107,6 +108,8 @@ navigation, and printing.
 | `--json` | Aggregate-only JSON to stdout instead of HTML |
 | `--include-tokens` | Opt into token figures in the story, share card, and JSON |
 | `--shareable` | Enable optional public-link controls; without it, output is local-only |
+| `--handle HANDLE` | With `--shareable`, personalize the report and print its hosted URL without token figures |
+| `--share-calendar` | With `--shareable --handle`, include activity dates/intensity bands in that URL |
 | `--home PATH` | Copilot home; otherwise `COPILOT_HOME`, then `~/.copilot` |
 | `--output FILE` | HTML destination; parent directory must already exist |
 | `--no-open` | Save without launching a browser |
@@ -122,7 +125,20 @@ reveals hidden amounts; regenerate with the flag only if you want to share them.
 ## Share a public link
 
 First generate with `--shareable`, or ask the skill to make a public share link.
-Only that mode includes the final chapter's **Share link** button, which asks for your GitHub handle and shows
+The skill asks for your report's GitHub handle if you did not supply it, then
+returns **both your local report and a clickable online Wrapped URL** directly
+in the conversation. No browser automation, authentication or upload is needed.
+The requested URL can remain in chat history; anyone with it can read its summary.
+It is not posted anywhere else on your behalf.
+
+For the same result from the command line, add `--handle your-handle`. Normal
+output prints `Share URL: ...`; `--json` includes a `share_url` field instead.
+Add `--share-calendar` only to explicitly include dates and intensity bands.
+CLI-created links always omit token figures, including when `--include-tokens`
+is used for the local report. The browser dialog remains available for separate
+token-sharing consent. With no handle, `--shareable` keeps its manual flow.
+
+Shareable HTML also includes the final chapter's **Share link** button, which asks for your GitHub handle and shows
 what will be public. It creates a versioned, compressed URL fragment for the
 Pages viewer. The handle personalizes the story and image; it is not used to
 look up your profile, avatar, repositories, or activity.

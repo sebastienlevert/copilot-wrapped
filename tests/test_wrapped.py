@@ -1,4 +1,5 @@
 import contextlib
+import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
 import importlib.util
@@ -12,6 +13,8 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+import zlib
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -271,6 +274,17 @@ class HistoryTests(unittest.TestCase):
 
 
 class CLITests(unittest.TestCase):
+    def share_data(self, url):
+        parsed = urlsplit(url)
+        self.assertEqual(parsed.netloc, "sebastienlevert.github.io")
+        self.assertEqual(parsed.path, "/copilot-wrapped/")
+        self.assertFalse(parsed.query)
+        params = parse_qs(parsed.fragment)
+        self.assertEqual(params["v"], ["1"])
+        encoded = params["data"][0]
+        self.assertLessEqual(len(encoded), 2048)
+        return json.loads(zlib.decompress(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))))
+
     def test_demo_does_not_read_history_and_json_is_valid(self):
         result = subprocess.run([sys.executable, str(SCRIPT), "--demo", "--json", "--year", "2026",
                                  "--home", "not-a-real-home"], capture_output=True, text=True)
@@ -282,6 +296,7 @@ class CLITests(unittest.TestCase):
         self.assertFalse(stats["include_tokens"])
         self.assertTrue(stats["local_only"])
         self.assertNotIn("tokens", stats)
+        self.assertNotIn("share_url", stats)
         self.assertTrue(all(len(row) == 2 for row in stats["models"]))
 
     def test_cli_token_opt_in_includes_usage_figures(self):
@@ -301,6 +316,48 @@ class CLITests(unittest.TestCase):
         self.assertFalse(stats["local_only"])
         self.assertFalse(stats["include_tokens"])
         self.assertNotIn("tokens", stats)
+        self.assertNotIn("share_url", stats)
+
+    def test_cli_returns_personalized_share_url_without_local_token_figures(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            result = wrapped.main(["2026", "--demo", "--json", "--shareable", "--handle", "@reader-one",
+                                   "--include-tokens"])
+        self.assertEqual(result, 0)
+        local = json.loads(output.getvalue())
+        self.assertEqual(local["handle"], "reader-one")
+        self.assertIn("tokens", local)
+        shared = self.share_data(local["share_url"])
+        self.assertEqual(shared["handle"], "reader-one")
+        self.assertEqual(shared["prompts"], local["prompts"])
+        self.assertNotIn("tokens", shared)
+        self.assertTrue(all(len(row) == 2 for row in shared["models"]))
+        self.assertFalse({"days", "coverage", "paths", "session_id", "calendar"} & set(shared))
+
+    def test_cli_returned_calendar_requires_its_own_opt_in(self):
+        for enabled in (False, True):
+            with self.subTest(calendar=enabled), contextlib.redirect_stdout(io.StringIO()) as output:
+                result = wrapped.main(["2024", "--demo", "--json", "--shareable", "--handle", "reader",
+                                       *(["--share-calendar"] if enabled else [])])
+                self.assertEqual(result, 0)
+                shared = self.share_data(json.loads(output.getvalue())["share_url"])
+                self.assertEqual("calendar" in shared, enabled)
+                if enabled:
+                    self.assertEqual(set(shared["calendar"]), {"start", "levels"})
+                    self.assertEqual(shared["calendar"]["start"], "2024-01-01")
+                    self.assertEqual(len(shared["calendar"]["levels"]), 366)
+                    self.assertLessEqual(set(shared["calendar"]["levels"]), set("01234"))
+
+    def test_invalid_share_options_fail_before_collecting_history(self):
+        for args in (["--handle", "reader"], ["--share-calendar"],
+                     ["--shareable", "--share-calendar"],
+                     ["--shareable", "--handle", "../private"],
+                     ["--shareable", "--handle", "@@reader"],
+                     ["--shareable", "--handle", ""]):
+            with self.subTest(args=args), patch.object(wrapped, "collect") as collect:
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    wrapped.main(args)
+                self.assertEqual(exc.exception.code, 2)
+                collect.assert_not_called()
 
     def test_cli_writes_html_preserves_existing_and_force_replaces(self):
         with tempfile.TemporaryDirectory() as folder:
